@@ -1,0 +1,39 @@
+{
+  "name": "pip",
+  "character": "pip",
+  "description": "elf (boy)",
+  "version": 1,
+  "source": "avatars/pip.json + avatars_classic/pip.json",
+  "outfit": {
+    "top": {
+      "style": "jacket",
+      "color": "#1E9E4A",
+      "inner": "#C8102E"
+    },
+    "bottom": {
+      "style": "slacks",
+      "color": "#C8102E",
+      "shoes": "#1E9E4A"
+    }
+  },
+  "body_colors": {
+    "head": "#F5CDB0",
+    "torso": "#F5CDB0",
+    "left_arm": "#F5CDB0",
+    "right_arm": "#F5CDB0",
+    "left_leg": "#F5CDB0",
+    "right_leg": "#F5CDB0"
+  },
+  "height": 0.85,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 82452837507677,
+  "pants_asset_id": 232999862,
+  "accessories": [
+    {
+      "slot": "hat",
+      "asset_id": 89711929575333,
+      "name": "Elf Hat",
+      "source": "bundled"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "mrsclaus",
+  "character": "mrsclaus",
+  "description": "mrs claus",
+  "version": 1,
+  "source": "avatars/mrsclaus.json + avatars_classic/mrsclaus.json",
+  "outfit": {
+    "top": {
+      "style": "sweater",
+      "color": "#C8102E"
+    },
+    "bottom": {
+      "style": "skirt",
+      "color": "#C8102E",
+      "shoes": "#1A1A1A"
+    }
+  },
+  "body_colors": {
+    "head": "#F2C6A8",
+    "torso": "#F2C6A8",
+    "left_arm": "#F2C6A8",
+    "right_arm": "#F2C6A8",
+    "left_leg": "#F2C6A8",
+    "right_leg": "#F2C6A8"
+  },
+  "height": 1.15,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 78465131082528,
+  "pants_asset_id": 17889158879,
+  "accessories": [
+    {
+      "slot": "hair",
+      "asset_id": 91787485086383,
+      "name": "Messy Soft Anime Hair Buns in White",
+      "source": "bundled"
+    },
+    {
+      "slot": "face_accessory",
+      "asset_id": 84479358119746,
+      "name": "glasses",
+      "source": "bundled"
+    }
+  ]
+}

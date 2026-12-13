@@ -1,0 +1,39 @@
+{
+  "name": "doctor",
+  "character": "doctor",
+  "description": "doctor",
+  "version": 1,
+  "source": "avatars/doctor.json + avatars_classic/doctor.json",
+  "outfit": {
+    "top": {
+      "style": "shirt_tie",
+      "color": "#F8FAFC",
+      "tie": "#0EA5E9"
+    },
+    "bottom": {
+      "style": "slacks",
+      "color": "#334155",
+      "shoes": "#111111"
+    }
+  },
+  "body_colors": {
+    "head": "#C68A5E",
+    "torso": "#C68A5E",
+    "left_arm": "#C68A5E",
+    "right_arm": "#C68A5E",
+    "left_leg": "#C68A5E",
+    "right_leg": "#C68A5E"
+  },
+  "height": 1.2,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 157847584,
+  "pants_asset_id": 10270598376,
+  "accessories": [
+    {
+      "slot": "hair",
+      "asset_id": 11111488248,
+      "name": " Short Black Hair",
+      "source": "bundled"
+    }
+  ]
+}

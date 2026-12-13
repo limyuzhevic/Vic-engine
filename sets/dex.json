@@ -1,0 +1,39 @@
+{
+  "name": "dex",
+  "character": "dex",
+  "description": "classmate",
+  "version": 1,
+  "source": "avatars/dex.json + avatars_classic/dex.json",
+  "outfit": {
+    "top": {
+      "style": "jacket",
+      "color": "#DC2626",
+      "inner": "#111111"
+    },
+    "bottom": {
+      "style": "slacks",
+      "color": "#111827",
+      "shoes": "#FFFFFF"
+    }
+  },
+  "body_colors": {
+    "head": "#E0AC86",
+    "torso": "#E0AC86",
+    "left_arm": "#E0AC86",
+    "right_arm": "#E0AC86",
+    "left_leg": "#E0AC86",
+    "right_leg": "#E0AC86"
+  },
+  "height": 1.0,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 5861582728,
+  "pants_asset_id": 3890514537,
+  "accessories": [
+    {
+      "slot": "hair",
+      "asset_id": 71242032892085,
+      "name": "Blue Hair",
+      "source": "bundled"
+    }
+  ]
+}

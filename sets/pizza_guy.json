@@ -1,0 +1,44 @@
+{
+  "name": "pizza_guy",
+  "character": "pizza_guy",
+  "description": "pizza delivery guy with a long beard (the maze)",
+  "version": 1,
+  "source": "avatars/pizza_guy.json + avatars_classic/pizza_guy.json",
+  "outfit": {
+    "top": {
+      "style": "tee",
+      "color": "#DC2626"
+    },
+    "bottom": {
+      "style": "slacks",
+      "color": "#1F2937",
+      "shoes": "#111111"
+    }
+  },
+  "body_colors": {
+    "head": "#E0AC69",
+    "torso": "#E0AC69",
+    "left_arm": "#E0AC69",
+    "right_arm": "#E0AC69",
+    "left_leg": "#E0AC69",
+    "right_leg": "#E0AC69"
+  },
+  "height": 1.2,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 4094289630,
+  "pants_asset_id": 12701289276,
+  "accessories": [
+    {
+      "slot": "hat",
+      "asset_id": 95848089772705,
+      "name": "Red Cap",
+      "source": "bundled"
+    },
+    {
+      "slot": "face_accessory",
+      "asset_id": 18612807700,
+      "name": "Long Realistic Tactical Beard (Brown)",
+      "source": "bundled"
+    }
+  ]
+}

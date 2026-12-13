@@ -1,0 +1,40 @@
+{
+  "name": "doctor_suit",
+  "character": "doctor_suit",
+  "description": "the doctor in a space suit",
+  "version": 1,
+  "source": "avatars/doctor_suit.json + avatars_classic/doctor_suit.json",
+  "outfit": {
+    "top": {
+      "style": "suit",
+      "color": "#F8FAFC",
+      "inner": "#E5E7EB",
+      "tie": "#9CA3AF"
+    },
+    "bottom": {
+      "style": "slacks",
+      "color": "#F8FAFC",
+      "shoes": "#9CA3AF"
+    }
+  },
+  "body_colors": {
+    "head": "#C68A5E",
+    "torso": "#C68A5E",
+    "left_arm": "#C68A5E",
+    "right_arm": "#C68A5E",
+    "left_leg": "#C68A5E",
+    "right_leg": "#C68A5E"
+  },
+  "height": 1.2,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 78137308455871,
+  "pants_asset_id": 1705678739,
+  "accessories": [
+    {
+      "slot": "hat",
+      "asset_id": 1081366,
+      "name": "Astronaut Helmet",
+      "source": "bundled"
+    }
+  ]
+}

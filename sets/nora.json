@@ -1,0 +1,38 @@
+{
+  "name": "nora",
+  "character": "nora",
+  "description": "best friend (girl)",
+  "version": 1,
+  "source": "avatars/nora.json + avatars_classic/nora.json",
+  "outfit": {
+    "top": {
+      "style": "hoodie",
+      "color": "#8E5BD9"
+    },
+    "bottom": {
+      "style": "jeans",
+      "color": "#3F5488",
+      "shoes": "#FFFFFF"
+    }
+  },
+  "body_colors": {
+    "head": "#EDBE98",
+    "torso": "#EDBE98",
+    "left_arm": "#EDBE98",
+    "right_arm": "#EDBE98",
+    "left_leg": "#EDBE98",
+    "right_leg": "#EDBE98"
+  },
+  "height": 1.0,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 11730984257,
+  "pants_asset_id": 9328549614,
+  "accessories": [
+    {
+      "slot": "hair",
+      "asset_id": 10154313766,
+      "name": "Long Brown Hair",
+      "source": "bundled"
+    }
+  ]
+}

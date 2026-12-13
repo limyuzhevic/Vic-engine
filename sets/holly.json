@@ -1,0 +1,44 @@
+{
+  "name": "holly",
+  "character": "holly",
+  "description": "elf (girl)",
+  "version": 1,
+  "source": "avatars/holly.json + avatars_classic/holly.json",
+  "outfit": {
+    "top": {
+      "style": "sweater",
+      "color": "#C8102E"
+    },
+    "bottom": {
+      "style": "skirt",
+      "color": "#1E9E4A",
+      "shoes": "#FFFFFF"
+    }
+  },
+  "body_colors": {
+    "head": "#EDBE98",
+    "torso": "#EDBE98",
+    "left_arm": "#EDBE98",
+    "right_arm": "#EDBE98",
+    "left_leg": "#EDBE98",
+    "right_leg": "#EDBE98"
+  },
+  "height": 0.85,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 109940303119243,
+  "pants_asset_id": 13923623581,
+  "accessories": [
+    {
+      "slot": "hat",
+      "asset_id": 5919566275,
+      "name": "Elf Hat",
+      "source": "bundled"
+    },
+    {
+      "slot": "hair",
+      "asset_id": 16768366082,
+      "name": "Cute jumbo braids (red)",
+      "source": "bundled"
+    }
+  ]
+}

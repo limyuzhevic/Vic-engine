@@ -1,0 +1,38 @@
+{
+  "name": "ben",
+  "character": "ben",
+  "description": "classmate",
+  "version": 1,
+  "source": "avatars/ben.json + avatars_classic/ben.json",
+  "outfit": {
+    "top": {
+      "style": "tee",
+      "color": "#FF8A1F"
+    },
+    "bottom": {
+      "style": "shorts",
+      "color": "#55595F",
+      "shoes": "#3B82F6"
+    }
+  },
+  "body_colors": {
+    "head": "#E0AC86",
+    "torso": "#E0AC86",
+    "left_arm": "#E0AC86",
+    "right_arm": "#E0AC86",
+    "left_leg": "#E0AC86",
+    "right_leg": "#E0AC86"
+  },
+  "height": 1.0,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 6456894334,
+  "pants_asset_id": 6460587931,
+  "accessories": [
+    {
+      "slot": "hair",
+      "asset_id": 119537025570923,
+      "name": "curly brown hair",
+      "source": "bundled"
+    }
+  ]
+}

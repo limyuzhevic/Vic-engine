@@ -1,0 +1,44 @@
+{
+  "name": "skye",
+  "character": "skye",
+  "description": "influencer girl",
+  "version": 1,
+  "source": "avatars/skye.json + avatars_classic/skye.json",
+  "outfit": {
+    "top": {
+      "style": "tee",
+      "color": "#F9A8D4"
+    },
+    "bottom": {
+      "style": "skirt",
+      "color": "#FFFFFF",
+      "shoes": "#F472B6"
+    }
+  },
+  "body_colors": {
+    "head": "#EDBE98",
+    "torso": "#EDBE98",
+    "left_arm": "#EDBE98",
+    "right_arm": "#EDBE98",
+    "left_leg": "#EDBE98",
+    "right_leg": "#EDBE98"
+  },
+  "height": 1.0,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 119730475199863,
+  "pants_asset_id": 8248059522,
+  "accessories": [
+    {
+      "slot": "hair",
+      "asset_id": 5645317235,
+      "name": "Blonde Long Hair",
+      "source": "bundled"
+    },
+    {
+      "slot": "hat",
+      "asset_id": 13395037201,
+      "name": "Sunglasses on Head Grey",
+      "source": "bundled"
+    }
+  ]
+}

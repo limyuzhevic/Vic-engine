@@ -1,0 +1,39 @@
+{
+  "name": "mia",
+  "character": "mia",
+  "description": "classmate (girl)",
+  "version": 1,
+  "source": "avatars/mia.json + avatars_classic/mia.json",
+  "outfit": {
+    "top": {
+      "style": "stripes",
+      "color": "#FFD23F",
+      "trim": "#FFFFFF"
+    },
+    "bottom": {
+      "style": "shorts",
+      "color": "#2F6FDE",
+      "shoes": "#FF5A5A"
+    }
+  },
+  "body_colors": {
+    "head": "#C68A5E",
+    "torso": "#C68A5E",
+    "left_arm": "#C68A5E",
+    "right_arm": "#C68A5E",
+    "left_leg": "#C68A5E",
+    "right_leg": "#C68A5E"
+  },
+  "height": 1.0,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 5048723987,
+  "pants_asset_id": 6148824386,
+  "accessories": [
+    {
+      "slot": "hair",
+      "asset_id": 6794704014,
+      "name": "Black Ponytail",
+      "source": "bundled"
+    }
+  ]
+}

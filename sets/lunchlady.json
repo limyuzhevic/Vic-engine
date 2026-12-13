@@ -1,0 +1,39 @@
+{
+  "name": "lunchlady",
+  "character": "lunchlady",
+  "description": "lunch lady",
+  "version": 1,
+  "source": "avatars/lunchlady.json + avatars_classic/lunchlady.json",
+  "outfit": {
+    "top": {
+      "style": "tee",
+      "color": "#F2F2F2",
+      "sleeves": "short"
+    },
+    "bottom": {
+      "style": "slacks",
+      "color": "#9AA3AD",
+      "shoes": "#FFFFFF"
+    }
+  },
+  "body_colors": {
+    "head": "#EDBE98",
+    "torso": "#EDBE98",
+    "left_arm": "#EDBE98",
+    "right_arm": "#EDBE98",
+    "left_leg": "#EDBE98",
+    "right_leg": "#EDBE98"
+  },
+  "height": 1.15,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 102680784263533,
+  "pants_asset_id": 5916135431,
+  "accessories": [
+    {
+      "slot": "hat",
+      "asset_id": 96968594526885,
+      "name": "Chef Hat",
+      "source": "bundled"
+    }
+  ]
+}

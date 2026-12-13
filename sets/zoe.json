@@ -1,0 +1,38 @@
+{
+  "name": "zoe",
+  "character": "zoe",
+  "description": "classmate (girl)",
+  "version": 1,
+  "source": "avatars/zoe.json + avatars_classic/zoe.json",
+  "outfit": {
+    "top": {
+      "style": "sweater",
+      "color": "#FF7EB6"
+    },
+    "bottom": {
+      "style": "skirt",
+      "color": "#7A4BD6",
+      "shoes": "#FFFFFF"
+    }
+  },
+  "body_colors": {
+    "head": "#F5CDB0",
+    "torso": "#F5CDB0",
+    "left_arm": "#F5CDB0",
+    "right_arm": "#F5CDB0",
+    "left_leg": "#F5CDB0",
+    "right_leg": "#F5CDB0"
+  },
+  "height": 1.0,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 5758521776,
+  "pants_asset_id": 7183105222,
+  "accessories": [
+    {
+      "slot": "hair",
+      "asset_id": 82563746282309,
+      "name": "Pink Hair Buns",
+      "source": "bundled"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "name": "teacher",
+  "character": "teacher",
+  "description": "teacher",
+  "version": 1,
+  "source": "avatars/teacher.json + avatars_classic/teacher.json",
+  "outfit": {
+    "top": {
+      "style": "shirt_tie",
+      "color": "#DCE6F2",
+      "tie": "#B3261E"
+    },
+    "bottom": {
+      "style": "slacks",
+      "color": "#2F3640",
+      "shoes": "#1E1E1E"
+    }
+  },
+  "body_colors": {
+    "head": "#E0AC86",
+    "torso": "#E0AC86",
+    "left_arm": "#E0AC86",
+    "right_arm": "#E0AC86",
+    "left_leg": "#E0AC86",
+    "right_leg": "#E0AC86"
+  },
+  "height": 1.2,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 126462784559736,
+  "pants_asset_id": 6432414011,
+  "accessories": [
+    {
+      "slot": "hair",
+      "asset_id": 14921100234,
+      "name": "Short Grey Anime Hair",
+      "source": "bundled"
+    },
+    {
+      "slot": "hat",
+      "asset_id": 82104552249669,
+      "name": "glasses",
+      "source": "bundled"
+    }
+  ]
+}

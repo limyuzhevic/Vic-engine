@@ -1,0 +1,44 @@
+{
+  "name": "grandma",
+  "character": "grandma",
+  "description": "grandma (cooties)",
+  "version": 1,
+  "source": "avatars/grandma.json + avatars_classic/grandma.json",
+  "outfit": {
+    "top": {
+      "style": "sweater",
+      "color": "#B45309"
+    },
+    "bottom": {
+      "style": "skirt",
+      "color": "#6B21A8",
+      "shoes": "#3A2A20"
+    }
+  },
+  "body_colors": {
+    "head": "#F2C6A8",
+    "torso": "#F2C6A8",
+    "left_arm": "#F2C6A8",
+    "right_arm": "#F2C6A8",
+    "left_leg": "#F2C6A8",
+    "right_leg": "#F2C6A8"
+  },
+  "height": 1.1,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 7420745613,
+  "pants_asset_id": 17629378418,
+  "accessories": [
+    {
+      "slot": "hair",
+      "asset_id": 101712749746998,
+      "name": "grey silver wispy messy space buns hair",
+      "source": "bundled"
+    },
+    {
+      "slot": "hat",
+      "asset_id": 114139072462798,
+      "name": "Round Glasses",
+      "source": "bundled"
+    }
+  ]
+}

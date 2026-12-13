@@ -1,0 +1,44 @@
+{
+  "name": "theo",
+  "character": "theo",
+  "description": "shy kid",
+  "version": 1,
+  "source": "avatars/theo.json + avatars_classic/theo.json",
+  "outfit": {
+    "top": {
+      "style": "hoodie",
+      "color": "#2FA35B"
+    },
+    "bottom": {
+      "style": "jeans",
+      "color": "#56719E",
+      "shoes": "#2B2D33"
+    }
+  },
+  "body_colors": {
+    "head": "#8D5A3B",
+    "torso": "#8D5A3B",
+    "left_arm": "#8D5A3B",
+    "right_arm": "#8D5A3B",
+    "left_leg": "#8D5A3B",
+    "right_leg": "#8D5A3B"
+  },
+  "height": 1.0,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 5526663942,
+  "pants_asset_id": 9343030936,
+  "accessories": [
+    {
+      "slot": "hair",
+      "asset_id": 106533599599015,
+      "name": "Black Short Hair",
+      "source": "bundled"
+    },
+    {
+      "slot": "hat",
+      "asset_id": 106851539565182,
+      "name": "Round Glasses",
+      "source": "bundled"
+    }
+  ]
+}

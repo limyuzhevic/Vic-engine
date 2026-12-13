@@ -1,0 +1,44 @@
+{
+  "name": "santa",
+  "character": "santa",
+  "description": "santa",
+  "version": 1,
+  "source": "avatars/santa.json + avatars_classic/santa.json",
+  "outfit": {
+    "top": {
+      "style": "santa",
+      "color": "#C8102E"
+    },
+    "bottom": {
+      "style": "slacks",
+      "color": "#C8102E",
+      "shoes": "#1A1A1A"
+    }
+  },
+  "body_colors": {
+    "head": "#F2C6A8",
+    "torso": "#F2C6A8",
+    "left_arm": "#F2C6A8",
+    "right_arm": "#F2C6A8",
+    "left_leg": "#F2C6A8",
+    "right_leg": "#F2C6A8"
+  },
+  "height": 1.2,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 11468133809,
+  "pants_asset_id": 116184411151787,
+  "accessories": [
+    {
+      "slot": "hat",
+      "asset_id": 115390884320053,
+      "name": "\u2661 santa hat",
+      "source": "bundled"
+    },
+    {
+      "slot": "face_accessory",
+      "asset_id": 9343077757,
+      "name": "Whitebeard",
+      "source": "bundled"
+    }
+  ]
+}

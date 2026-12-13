@@ -1,0 +1,38 @@
+{
+  "name": "kai",
+  "character": "kai",
+  "description": "classmate",
+  "version": 1,
+  "source": "avatars/kai.json + avatars_classic/kai.json",
+  "outfit": {
+    "top": {
+      "style": "hoodie",
+      "color": "#F2C230"
+    },
+    "bottom": {
+      "style": "jeans",
+      "color": "#3F5488",
+      "shoes": "#FFFFFF"
+    }
+  },
+  "body_colors": {
+    "head": "#8D5A3B",
+    "torso": "#8D5A3B",
+    "left_arm": "#8D5A3B",
+    "right_arm": "#8D5A3B",
+    "left_leg": "#8D5A3B",
+    "right_leg": "#8D5A3B"
+  },
+  "height": 1.0,
+  "face": "assets/generated/faces_classic/neutral.png",
+  "shirt_asset_id": 2072082108,
+  "pants_asset_id": 4158128641,
+  "accessories": [
+    {
+      "slot": "hair",
+      "asset_id": 78195816190825,
+      "name": "Black Curly Hair",
+      "source": "bundled"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "name": "builderman",
+  "character": "builderman",
+  "description": "",
+  "version": 1,
+  "source": "avatars/builderman.json",
+  "outfit": {},
+  "body_colors": {
+    "head": "#FDEA8D",
+    "torso": "#FFAF00",
+    "left_arm": "#1B2A35",
+    "right_arm": "#1B2A35",
+    "left_leg": "#1B2A35",
+    "right_leg": "#1B2A35"
+  },
+  "height": null,
+  "face": "assets/generated/face_cartoon.png",
+  "shirt_asset_id": null,
+  "pants_asset_id": null,
+  "accessories": [
+    {
+      "slot": "hat",
+      "asset_id": 1080951,
+      "name": "Builders Club Hard Hat",
+      "source": "bundled"
+    }
+  ]
+}
