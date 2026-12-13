@@ -62,6 +62,8 @@ def main():
     ap.add_argument("--sheet-only", action="store_true")
     ap.add_argument("--quality", default=None, help="preview | final (renderer default: auto by resolution)")
     ap.add_argument("--look", default=None, help="look preset override: day | night | interior")
+    ap.add_argument("--renderer", default=None,
+                    help="auto (default: Cycles on a GPU if one is found, else Eevee) | eevee | cycles | cycles-gpu")
     args = ap.parse_args()
 
     sc = load_scene(args.scene)
@@ -80,8 +82,11 @@ def main():
     if os.path.isdir(fdir) and not args.frames:
         for f in glob.glob(os.path.join(fdir, "*.png")):
             os.remove(f)
+    renderer = args.renderer or _settings().renderer()
     cmd = [blender_exe(), "-b", "--python", os.path.join(HERE, "render", "blender_render.py"), "--", bake, fdir,
-           "--res", args.res, "--samples", str(args.samples), "--blur", str(args.blur), "--dof", str(args.dof)]
+           "--res", args.res, "--samples", str(args.samples), "--blur", str(args.blur), "--dof", str(args.dof),
+           "--renderer", renderer]
+    print("renderer:", renderer, "(auto = Cycles on a GPU if one is found, else Eevee)")
     if args.frames:
         cmd += ["--frames", args.frames]
     if args.quality:

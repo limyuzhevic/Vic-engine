@@ -1,8 +1,8 @@
 # Vic Story Engine
 
 > A rework of the Town Story Engine by CocajolaOffical — see [ATTRIBUTION.md](ATTRIBUTION.md).
-> Blender 5.3.1 + Eevee, Kokoro offline voice (high-pitched `af_heart`), and outfit
-> sets in `sets/`.
+> Blender 5.3.1 with GPU rendering (Cycles) when a graphics card is available and Eevee
+> as the fallback, Kokoro offline voice (high-pitched `af_heart`), and outfit sets in `sets/`.
 
 Make **"In this town..."** story videos: the vertical Roblox-style Shorts where a weird rule runs a whole town.
 Blocky characters in real Roblox clothing, bouncy animation, a narrator, one-word captions, fast cuts. You
@@ -59,7 +59,7 @@ Your finished video appears at `bounce/clips/<name>/out.mp4` (1080x1920, ready f
 | the brain (script, staging) | (needs Claude Pro) | Claude API key also works in Claude Code |
 | voice | **Kokoro** (default): free, offline, runs on your PC — high-pitched `af_heart` at 1.15x speed, verified on every run | **Microsoft voices** via edge-tts: free, no account · **ElevenLabs**: best quality, free plan ~10 min/month, then paid |
 | music | a soft background bed is made for you | drop any instrumental in `audio/music.mp3` (free: YouTube Audio Library, pixabay.com/music) |
-| drawing the video | **Blender** (free) | |
+| drawing the video | **Blender** (free) — GPU (Cycles) when one is found, Eevee otherwise | force one with `"renderer": "eevee"` / `"cycles"` / `"cycles-gpu"` in `settings.json`, or `--renderer` per render |
 | characters | 33 included; mix and match into new ones | any Roblox item with a free Roblox API key ([CHARACTERS.md](CHARACTERS.md)) |
 | outfits (sets) | every character has a set in `sets/` — hair, hat, shirt, pants and more | make new sets from any Roblox accessory: `python sets.py new <name> --accessory <id>` (see [sets/README.md](sets/README.md)) |
 
@@ -73,8 +73,11 @@ cookie, don't give it: that's how accounts get stolen.
 
 - Windows 10/11 or a Mac (Linux works too). Tested on Windows 11.
 - About 3 GB free space (Blender + this folder + renders).
-- Any normal computer works; a graphics card makes rendering faster. A 60-second video takes roughly 5-30 minutes
-  to render in full quality, depending on the computer.
+- Any normal computer works; a graphics card makes rendering much faster. The renderer is `auto` by default:
+  if Blender can see a GPU (NVIDIA CUDA/Optix, AMD HIP, Apple Metal, Intel oneAPI) it renders with Cycles on
+  that GPU, otherwise it falls back to Eevee — so the same project works on a gaming PC, a Colab T4, and a
+  laptop with no GPU at all. A 60-second video takes roughly 5-30 minutes to render in full quality on a GPU,
+  and much longer in Eevee on a machine with no GPU. `python setup_check.py` tells you which renderer it will use.
 - Internet for the free voice (or use the offline Kokoro voice).
 
 ## For the curious: doing it by hand
@@ -105,6 +108,7 @@ Tell Claude what happened (*"it says Blender was not found"*). The `setup` skill
 
 ## What's new in Vic Story Engine
 
+- **GPU rendering:** the renderer is `auto` by default — Cycles on a GPU when one is found (CUDA/Optix, HIP, Metal, oneAPI), Eevee when there is none, so the same project runs fast on a GPU machine or a Colab T4 and still works on a laptop with no GPU. Force it with `"renderer": "eevee" | "cycles" | "cycles-gpu"` in `settings.json`, `--renderer` on `run.py` / `story_render.py` / `make_video.py`, or the `VIC_RENDERER` environment variable. `setup_check.py` reports the detected GPU and the effective renderer. The Cycles path uses denoising and the same compositor bloom/grade as Eevee, so the Vic look carries over.
 - **Look:** brighter Vic look for Eevee (Blender 5.3.1), crisper preview shadows, bigger captions, new `vic` colour grade, one render job at a time so 6 GB machines don't run out of memory.
 - **Voice:** Kokoro is the default and is verified on every run; the narrator is the high-pitched `af_heart` voice at 1.15x speed.
 - **Sets:** `sets/` holds an outfit set for every bundled character, and `sets.py` lets the AI make new sets from Roblox catalog accessories (free Roblox API key in `keys.env`).

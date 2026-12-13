@@ -20,7 +20,24 @@ DEFAULTS = {
               "edge_voice": "en-US-AndrewNeural", "kokoro_voice": "af_heart", "elevenlabs_voice": "TX3LPaxmHKxFdv7VOQHJ"},
     "blender": "",
     "render_jobs": 1,
+    # Renderer: "auto" (default) uses Cycles on a GPU when one is found and
+    # falls back to Eevee when there is none; "eevee" always Eevee,
+    # "cycles" always Cycles (CPU if no GPU), "cycles-gpu" Cycles on the
+    # GPU, Eevee if no GPU is found. See bounce/render/renderer.py.
+    "renderer": "auto",
 }
+
+RENDERERS = ("auto", "eevee", "cycles", "cycles-gpu")
+
+
+def renderer():
+    """Effective renderer setting: settings.json "renderer", or the
+    VIC_RENDERER environment variable if set. Unknown values mean "auto"."""
+    v = os.environ.get("VIC_RENDERER", "") or load().get("renderer", "auto")
+    v = str(v).strip().lower().replace("_", "-")
+    if v in ("gpu", "cycle-gpu", "cyclesgpu"):
+        v = "cycles-gpu"
+    return v if v in RENDERERS else "auto"
 
 
 def load():

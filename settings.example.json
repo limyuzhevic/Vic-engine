@@ -7,5 +7,6 @@
     "elevenlabs_voice": "TX3LPaxmHKxFdv7VOQHJ"
   },
   "blender": "",
-  "render_jobs": 1
+  "render_jobs": 1,
+  "renderer": "auto"
 }

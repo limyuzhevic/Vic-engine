@@ -115,3 +115,17 @@ the big files went up in ~3 MB batches instead of the 4 pushes above:
 That is all 33 `avatar.json` files and `r6.json` in the repo; `r15.json` is in
 the release zip (see above). Nothing was pushed that failed validation — the
 two HTTP 413 attempts pushed nothing and are not in the sync record.
+
+**Update 2026-12-13:** the release `v0.1.0-assets` is now live (created and
+published in the browser on github.com, 11:46 KST; `assets.zip` 109 MB, SHA-256
+matches), so `setup_check.py --fetch-assets` works from a fresh clone — the
+manual steps above are done, not pending. The final push SHA in the table
+above is `aa55d8513efed3ff725b7b8cb10ea64282ffae6b`.
+
+**GPU rendering update (2026-12-13):** the engine is no longer Eevee-only.
+`bounce/render/renderer.py` (new) detects a GPU through Cycles preferences
+and uses Cycles on it, falling back to Eevee with no GPU; `blender_render.py`,
+`settings.py` / `settings.example.json` (`"renderer": "auto"`), `run.py`,
+`tools/story_render.py`, `make_video.py`, `setup_check.py` (new renderer
+check), `README.md`, `TUTORIAL.md` and `bounce/STYLE.md` (§9) change with it.
+Text-only, one small push; no release or assets change.

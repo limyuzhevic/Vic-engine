@@ -61,6 +61,8 @@ Claude installs what's missing for you:
 - **Python packages:** small helper tools (about 1 minute).
 - **FFmpeg:** glues the picture and the sound into a video (about 1 minute).
 - **Blender:** the free 3D program that draws the video. It's big, so give it 3-5 minutes.
+- **Renderer:** if your computer has a graphics card, the video renders on it (Cycles, much faster). If not,
+  it uses Eevee instead — the same project works either way, and `setup_check.py` tells you which one it picked.
 - **Assets:** the pictures, sounds and models (about 109 MB, once). They come as `assets.zip` from the GitHub
   Release `v0.1.0-assets` — Claude downloads it, checks it, and unpacks it into `assets/` for you (or run
   `python setup_check.py --fetch-assets` yourself).
@@ -149,4 +151,6 @@ Tell Claude what happened in normal words (*"it says Blender was not found"*). I
 | "Blender was not found" after installing it | Close the Claude app completely, open it again, and type *"continue setup"*. |
 | "No voice could be made" | Check your internet, or say *"switch to the Kokoro voice"*. |
 | The computer gets really slow while rendering | Say *"render with fewer jobs"* (Claude sets `render_jobs` to 1). |
+| Rendering is slow and I have a graphics card | Run `python setup_check.py` and look at the Renderer line: it should say Cycles on GPU. If it says Eevee, the GPU wasn't found — say *"force the GPU renderer"* (Claude sets `"renderer": "cycles-gpu"` in `settings.json`) or render once with `--renderer cycles-gpu`. |
+| Rendering looks wrong on the GPU | Say *"use Eevee for this video"* (Claude renders with `--renderer eevee`); Eevee is the fallback and always works. |
 | It asks for your Roblox password or cookie | **It never should. Never give those to anyone.** For Roblox clothes, use the free API key in CHARACTERS.md. |

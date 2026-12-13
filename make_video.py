@@ -189,6 +189,8 @@ def cmd_check(a):
 
 def _render(a, extra):
     d = clip_dir(a.name)
+    if getattr(a, "renderer", None):
+        extra = extra + ["--renderer", a.renderer]
     subprocess.run([sys.executable, os.path.join(B, "tools", "story_render.py"), d] + extra, check=True)
 
 
@@ -237,6 +239,8 @@ def main():
     ap.add_argument("--text")
     ap.add_argument("--target", type=float, default=89.0)
     ap.add_argument("--jobs", default=None)
+    ap.add_argument("--renderer", default=None,
+                    help="auto (default: Cycles on a GPU if one is found, else Eevee) | eevee | cycles | cycles-gpu")
     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
     ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
     a = ap.parse_args()

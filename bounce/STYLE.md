@@ -193,3 +193,30 @@ now the default) and `bounce/tools/post.py` (captions):
   `settings.json`, `--jobs 1` in `story_render.py`): parallel Blender jobs ran
   a 6 GB machine out of memory. Preview samples are 16 (run.py) / 12
   (make_video.py preview); final stays 24 samples at 1080x1920.
+
+## 9. GPU rendering with Eevee fallback (2026-12-13)
+
+The engine is no longer Eevee-only. `bounce/render/renderer.py` picks the
+renderer per machine; `bounce/render/blender_render.py` calls it before
+building the scene:
+
+- `auto` (default, `settings.json` `"renderer"`): ask Blender's Cycles
+  preferences for GPU devices (OPTIX, CUDA, HIP, METAL, ONEAPI, in that
+  order). First type with a device wins -> Cycles on the GPU. No device at
+  all -> Eevee, exactly as before.
+- `eevee`: always Eevee. `cycles`: always Cycles (GPU if there is one, CPU
+  if not). `cycles-gpu`: Cycles on the GPU, Eevee if no GPU is found.
+- Override per render with `--renderer` on `run.py`, `story_render.py` and
+  `make_video.py`, or the `VIC_RENDERER` environment variable.
+- `setup_check.py` reports the detected GPU and the effective renderer; no
+  GPU is never a failure, it just means Eevee.
+
+Cycles settings: the `--samples` value (capped at 256), denoising on
+(OpenImageDenoise), bounces 6/3/3 on final, 4/3/3 on preview, transparent
+bounces 8. The Vic look carries over unchanged: the materials are Principled
+BSDF, the world is a LightPath-mixed sky/ambient (both render the same in
+Cycles), and the compositor bloom + saturation/contrast grade in
+`build_compositor` still runs. Only the Eevee-only settings (TAA samples,
+shadow rays, fast GI, motion-blur steps) are skipped on the Cycles path.
+Eevee remains the fallback and the only path testable on a machine with no
+GPU; a real-GPU run (Colab T4, gaming PC) still needs a live check.

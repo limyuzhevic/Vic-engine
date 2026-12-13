@@ -28,6 +28,8 @@ ap.add_argument("clip")
 ap.add_argument("--res", default="540x960")
 ap.add_argument("--samples", type=int, default=16)
 ap.add_argument("--quality", default=None)
+ap.add_argument("--renderer", default=None,
+                help="auto (default: Cycles on a GPU if one is found, else Eevee) | eevee | cycles | cycles-gpu")
 ap.add_argument("--segs", default=None)
 ap.add_argument("--only-post", action="store_true")
 ap.add_argument("--ambience", action="store_true", help="add per-set ambience beds (off by default: user 2026-11-18)")
@@ -53,6 +55,8 @@ if not args.only_post:
                "--res", args.res, "--samples", str(args.samples), "--sheet-only", "--out", out]
         if args.quality:
             cmd += ["--quality", args.quality]
+        if args.renderer:
+            cmd += ["--renderer", args.renderer]
         env = dict(os.environ, SEG=str(i))
         r = subprocess.run(cmd, env=env, capture_output=True, text=True)
         ok = "done ->" in r.stdout

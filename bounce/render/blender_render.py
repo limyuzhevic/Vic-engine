@@ -2,9 +2,11 @@
 
     blender -b --python bounce/render/blender_render.py -- <bake.json> <outdir> [--res 540x960] [--samples 16]
             [--frames a-b] [--blur 0.5] [--dof 0] [--quality auto|preview|final] [--look day|night|interior]
+            [--renderer auto|eevee|cycles|cycles-gpu]
 
 Uses the project's R6 avatars (assets/avatars/<name>, real Roblox meshes) through blender/rbx_import.py.
-EEVEE, Standard view transform, Roblox "Future"-like look (render/sets.py LOOKS): sun with a 2 deg penumbra,
+Renderer: Cycles on a GPU when one is found, otherwise Eevee (see render/renderer.py; --renderer overrides).
+Standard view transform, Roblox "Future"-like look (render/sets.py LOOKS): sun with a 2 deg penumbra,
 blue-violet ambient, compositor bloom + saturation/contrast grade, distance haze, auto depth of field.
 
 --dof   0 (default) = automatic from the look: background blur by shot size (framed height at the camera
@@ -28,6 +30,7 @@ ROOT = os.path.dirname(BOUNCE)
 sys.path.insert(0, os.path.join(ROOT, "blender"))
 sys.path.insert(0, HERE)
 import rbx_import  # noqa: E402
+import renderer as vic_renderer  # noqa: E402  (bounce/render/renderer.py: GPU / Eevee selection)
 import sets as bsets  # noqa: E402  (bounce/render/sets.py)
 
 argv = sys.argv[sys.argv.index("--") + 1:]
@@ -43,6 +46,7 @@ SAMPLES = int(opt("--samples", 16))
 BLUR = float(opt("--blur", 0.5))
 DOF = float(opt("--dof", 0))          # 0 = auto from the look, >0 fixed f-stop, <0 off
 FR = opt("--frames", None)
+RENDERER = opt("--renderer", os.environ.get("VIC_RENDERER", "auto"))
 QUALITY = opt("--quality", "auto")
 if QUALITY == "auto":
     QUALITY = "final" if (RES[0] >= 1080 or SAMPLES >= 32) else "preview"
@@ -57,7 +61,6 @@ LOOK = bsets.look_for(SET_NAME, opt("--look", None) or data.get("look"))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-scene.render.engine = "BLENDER_EEVEE"
 scene.render.resolution_x, scene.render.resolution_y = RES
 scene.render.resolution_percentage = 100
 scene.render.fps = data["fps"]
@@ -65,32 +68,23 @@ scene.frame_start, scene.frame_end = 1, len(frames)
 if FR:
     a, b = FR.split("-")
     scene.frame_start, scene.frame_end = int(a), int(b)
-ee = scene.eevee
-ee.taa_render_samples = SAMPLES
 final = QUALITY == "final"
-for attr, val in (("use_shadows", True), ("use_raytracing", final), ("shadow_ray_count", 3 if final else 2),
-                  ("shadow_step_count", 12 if final else 8), ("use_fast_gi", True),
-                  ("fast_gi_distance", 6.0), ("shadow_resolution_scale", 1.0 if final else 0.75),
-                  ("use_soft_shadows", True),
-                  ("bokeh_max_size", 60.0), ("gi_diffuse_bounces", 2)):
-    try:
-        setattr(ee, attr, val)
-    except Exception:
-        pass
-try:
-    ee.ray_tracing_options.resolution_scale = "2"
-except Exception:
-    pass
+# Renderer: Cycles on a GPU when one is found, Eevee otherwise (renderer.py).
+# The Eevee settings inside configure_eevee are the original ones, unchanged.
+RENDER_INFO = vic_renderer.configure(scene, SAMPLES, final, RENDERER)
+print("RENDERER", vic_renderer.describe(RENDER_INFO), "| requested:", RENDER_INFO["requested"],
+      "|", RENDER_INFO["note"])
 scene.view_settings.view_transform = "Standard"
 scene.view_settings.look = "None"
 scene.view_settings.exposure = 0.0
 scene.render.use_motion_blur = BLUR > 0
 if BLUR > 0:
     scene.render.motion_blur_shutter = BLUR
-    try:
-        ee.motion_blur_steps = 2
-    except Exception:
-        pass
+    if RENDER_INFO["engine"] == "BLENDER_EEVEE":
+        try:
+            scene.eevee.motion_blur_steps = 2
+        except Exception:
+            pass
 scene.render.image_settings.file_format = "PNG"
 try:
     bpy.context.preferences.system.anisotropic_filter = "FILTER_16"   # keeps the stud grid crisp to the horizon
@@ -639,6 +633,7 @@ for ob in list(bpy.data.objects) + [cam.data]:
 os.makedirs(outdir, exist_ok=True)
 scene.render.filepath = os.path.join(outdir, "")
 scene.render.use_file_extension = True
-print("LOOK", LOOK["name"], "quality", QUALITY, "dof", "auto" if DOF == 0 else DOF)
+print("LOOK", LOOK["name"], "quality", QUALITY, "renderer", vic_renderer.describe(RENDER_INFO),
+      "dof", "auto" if DOF == 0 else DOF)
 bpy.ops.render.render(animation=True)
 print("RENDERED", scene.frame_start, scene.frame_end, "->", outdir)

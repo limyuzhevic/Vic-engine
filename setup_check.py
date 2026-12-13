@@ -8,11 +8,17 @@
     python setup_check.py --fetch-assets     download the binary assets (pictures, sounds, models,
                                               ~109 MB, once) from the GitHub release and unpack them
 
+It also reports the renderer: "auto" (the default) uses Cycles on a GPU when
+one is found and falls back to Eevee when there is none. Set "renderer" in
+settings.json to "eevee", "cycles" or "cycles-gpu" to force one, or pass
+--renderer to run.py / story_render.py / make_video.py for a single render.
+
 Every line says OK, or what is wrong and exactly what to do about it.
 """
 import argparse
 import hashlib
 import importlib
+import json
 import os
 import shutil
 import subprocess
@@ -146,6 +152,55 @@ def check_blender(fix):
     ok("Blender %s" % ver)
 
 
+def check_renderer():
+    """Report the GPU / renderer: the detection runs inside Blender so it
+    sees the real Cycles devices. Never a failure: no GPU just means Eevee
+    (the fallback), which is the normal result on machines without a GPU."""
+    import settings
+    exe = settings.blender_exe(required=False)
+    if not exe:
+        return
+    requested = settings.renderer()
+    script = ("import sys, json\n"
+              "sys.path.insert(0, %r)\n"
+              "import renderer\n"
+              "print('VIC_RENDERER_JSON ' + json.dumps(renderer.resolve(%r)))\n"
+              % (os.path.join(ROOT, "bounce", "render"), requested))
+    tmp = os.path.join(tempfile.gettempdir(), "vic-renderer-check.py")
+    try:
+        with open(tmp, "w", encoding="utf8") as f:
+            f.write(script)
+        out = subprocess.run([exe, "-b", "--python", tmp], capture_output=True,
+                             text=True, timeout=300).stdout
+    except Exception as e:  # noqa: BLE001 - Blender not starting is already reported above
+        note("Renderer check could not run inside Blender (%s); rendering will fall back to Eevee." % e)
+        return
+    finally:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+    info = None
+    for line in out.splitlines():
+        if line.startswith("VIC_RENDERER_JSON "):
+            try:
+                info = json.loads(line[len("VIC_RENDERER_JSON "):])
+            except Exception:  # noqa: BLE001
+                pass
+    if not info:
+        note("Renderer check got no answer from Blender; rendering will fall back to Eevee.")
+        return
+    if requested == "eevee":
+        ok("Renderer: eevee (forced in settings.json; a GPU would be ignored)")
+    elif info["effective"] == "cycles-gpu":
+        ok("Renderer: %s -> Cycles on GPU (%s: %s)"
+           % (requested, info["gpu_type"], ", ".join(info["gpu_names"])))
+    elif info["effective"] == "cycles-cpu":
+        ok("Renderer: %s -> Cycles on CPU (no GPU found; Eevee is faster for previews)" % requested)
+    else:
+        ok("Renderer: %s -> Eevee (no GPU found — will use Eevee)" % requested)
+
+
 # Binary assets (pictures, sounds, models) are too big for the code repo, so
 # they ship as one zip in a GitHub Release. The zip holds 597 files under
 # assets/ (about 109 MB to download, 126 MB unpacked), including the large
@@ -277,6 +332,7 @@ def main():
     check_packages(a.fix)
     check_ffmpeg(a.fix)
     check_blender(a.fix)
+    check_renderer()
     check_assets(a.fix or a.fetch_assets)
     if not any("package" in p for p in problems):
         check_voice(a.kokoro or a.kokoro_refresh, refresh=a.kokoro_refresh)
