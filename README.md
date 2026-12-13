@@ -108,7 +108,7 @@ Tell Claude what happened (*"it says Blender was not found"*). The `setup` skill
 - **Look:** brighter Vic look for Eevee (Blender 5.3.1), crisper preview shadows, bigger captions, new `vic` colour grade, one render job at a time so 6 GB machines don't run out of memory.
 - **Voice:** Kokoro is the default and is verified on every run; the narrator is the high-pitched `af_heart` voice at 1.15x speed.
 - **Sets:** `sets/` holds an outfit set for every bundled character, and `sets.py` lets the AI make new sets from Roblox catalog accessories (free Roblox API key in `keys.env`).
-- **Assets:** the binary assets (pictures, sounds, models — 596 files) ship as `assets.zip` in the GitHub Release `v0.1.0-assets`. On a fresh clone, run `python setup_check.py --fetch-assets` to download it (about 107 MB, once), check its SHA-256, and unpack it into `assets/`.
+- **Assets:** the binary assets (pictures, sounds, models — 597 files) ship as `assets.zip` in the GitHub Release `v0.1.0-assets`. On a fresh clone, run `python setup_check.py --fetch-assets` to download it (about 109 MB, once), check its SHA-256, and unpack it into `assets/`. That zip also carries the large animation file `assets/anims/r15.json`, which is too big to push to GitHub as a single file through the connector.
 
 ## License
 

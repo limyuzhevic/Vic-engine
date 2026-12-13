@@ -53,11 +53,17 @@ Two reconciliations, decided while pushing:
 All binary assets live in one zip in a GitHub Release, not in the repo:
 
 - Release tag: `v0.1.0-assets`
-- File: `assets.zip` — 596 files under `assets/` (256 `.bin`, 157 `.png`,
-  141 `.wav`, 32 `.npz`, 7 `.jpg`, 3 `.ttf`), 125,276,095 B unpacked
-  (~119.5 MiB), 111,746,756 B zipped (106.6 MiB)
-- SHA-256: `dca2827f9990b5879f0d23cc7df7040797bddf5ccd72f51f40a06c797b47f049`
+- File: `assets.zip` — 597 files under `assets/` (256 `.bin`, 157 `.png`,
+  141 `.wav`, 32 `.npz`, 7 `.jpg`, 3 `.ttf`, plus `assets/anims/r15.json`),
+  131,986,831 B unpacked (~125.9 MiB), 113,902,143 B zipped (108.6 MiB)
+- SHA-256: `2cf50e4b23ff0d55720a3dea04e903a744b2763629d2ba2246a0cb48664c5193`
   (also in `assets.sha256` at the repo root)
+- Why `r15.json` is in the zip: at 6,710,736 B it is a single file too big for
+  the connector's request body (pushing it alone failed with HTTP 413, as did
+  any batch over ~5.3 MB of content). `r6.json` (2,070,289 B) did fit and is
+  in the repo. `setup_check.py` checks for `assets/anims/r15.json` as one of
+  its asset sentinels, so a fresh clone without the fetch reports the assets
+  as missing until `--fetch-assets` runs.
 - Download URL (once the release is published):
   `https://github.com/limyuzhevic/Vic-engine/releases/download/v0.1.0-assets/assets.zip`
 - Local copies of the zip: `~/workspace/vic-engine/assets.zip` and the backup
@@ -86,3 +92,26 @@ repo and the zip.
 3. Create release `v0.1.0-assets` by hand in the web UI and upload `assets.zip`.
 4. Verify: `setup_check.py --fetch-assets` from a fresh clone reports
    ALL READY, and the demo renders.
+
+## What actually happened (2026-12-13)
+
+The 16 MiB snapshot limit is not the real limit: the connector's request body
+tops out at roughly 5.3 MB of file content (a 5.18 MB batch passed, a 5.29 MB
+batch failed with HTTP 413, and the 6.7 MB `r15.json` alone failed too). So
+the big files went up in ~3 MB batches instead of the 4 pushes above:
+
+| push | contents | files | commit |
+|---|---|---|---|
+| 1 | code, docs, sets, setup (incl. merged LICENSE) | 257 | `0eb15df971e0bd87fbb99360c6adbe780c1fbffb` |
+| 2a | avatar.json, largest 3 | 3 | `c88b6b0b1d2489db27e6a5cae72bdc231ba6f8e6` |
+| 2b | avatar.json, next 5 | 5 | `8b76723d52f3229758aaf3adb8b8660cbd335118` |
+| 2c-a | avatar.json, 3 more | 3 | `611997297af078406a3a2b9be1bc40173af8240e` |
+| 2c-b | avatar.json, 4 more | 4 | `7858afa5e89183d585d7fc98cccc91e363f1517d` |
+| 3a-a | avatar.json, 4 more | 4 | `51646035e48627cfba436462b50cc30e3998a53e` |
+| 3a-b | avatar.json, 5 more | 5 | `c40cc77089e2add9016a2560eb18dca39c96d9d2` |
+| 3b | avatar.json, last 9 | 9 | `878c7d6349cdd0caabe84d97126579713a250556` |
+| 4b | `assets/anims/r6.json` + updated setup/docs for the r15 zip move | 6 | *(final push — SHA recorded after it lands)* |
+
+That is all 33 `avatar.json` files and `r6.json` in the repo; `r15.json` is in
+the release zip (see above). Nothing was pushed that failed validation — the
+two HTTP 413 attempts pushed nothing and are not in the sync record.

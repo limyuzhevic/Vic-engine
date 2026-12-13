@@ -6,7 +6,7 @@
     python setup_check.py --kokoro-refresh  force a fresh Kokoro download (the models are also
                                               verified on every setup_check and every voice run)
     python setup_check.py --fetch-assets     download the binary assets (pictures, sounds, models,
-                                              ~107 MB, once) from the GitHub release and unpack them
+                                              ~109 MB, once) from the GitHub release and unpack them
 
 Every line says OK, or what is wrong and exactly what to do about it.
 """
@@ -147,16 +147,19 @@ def check_blender(fix):
 
 
 # Binary assets (pictures, sounds, models) are too big for the code repo, so
-# they ship as one zip in a GitHub Release. The zip holds 596 files under
-# assets/ (about 107 MB to download, 121 MB unpacked). Its SHA-256 is recorded
-# in assets.sha256 and below, so a damaged or tampered download is caught.
+# they ship as one zip in a GitHub Release. The zip holds 597 files under
+# assets/ (about 109 MB to download, 126 MB unpacked), including the large
+# animation file assets/anims/r15.json (6.7 MB), which is too big to push to
+# GitHub as a single file through the connector. Its SHA-256 is recorded in
+# assets.sha256 and below, so a damaged or tampered download is caught.
 ASSETS_TAG = "v0.1.0-assets"
 ASSETS_ZIP_URL = ("https://github.com/limyuzhevic/Vic-engine/releases/download/"
                   + ASSETS_TAG + "/assets.zip")
-ASSETS_SHA256 = "dca2827f9990b5879f0d23cc7df7040797bddf5ccd72f51f40a06c797b47f049"
+ASSETS_SHA256 = "2cf50e4b23ff0d55720a3dea04e903a744b2763629d2ba2246a0cb48664c5193"
 ASSETS_SENTINELS = ("assets/cast_lineup.jpg",
                     "assets/fonts/Fredoka-var.ttf",
-                    "assets/generated/faces/neutral.png")
+                    "assets/generated/faces/neutral.png",
+                    "assets/anims/r15.json")
 
 
 def assets_present():
@@ -206,7 +209,7 @@ def check_assets(fetch):
                    "python setup_check.py --fetch-assets" % ASSETS_TAG)
     bad("Assets (pictures, sounds, models) are not here yet",
         "Run:  python setup_check.py --fetch-assets  (downloads assets.zip from the "
-        "GitHub release, about 107 MB, once)")
+        "GitHub release, about 109 MB, once)")
 
 
 def check_voice(kokoro, refresh=False):

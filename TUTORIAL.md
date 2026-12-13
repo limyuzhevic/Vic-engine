@@ -61,7 +61,7 @@ Claude installs what's missing for you:
 - **Python packages:** small helper tools (about 1 minute).
 - **FFmpeg:** glues the picture and the sound into a video (about 1 minute).
 - **Blender:** the free 3D program that draws the video. It's big, so give it 3-5 minutes.
-- **Assets:** the pictures, sounds and models (about 107 MB, once). They come as `assets.zip` from the GitHub
+- **Assets:** the pictures, sounds and models (about 109 MB, once). They come as `assets.zip` from the GitHub
   Release `v0.1.0-assets` — Claude downloads it, checks it, and unpacks it into `assets/` for you (or run
   `python setup_check.py --fetch-assets` yourself).
 
