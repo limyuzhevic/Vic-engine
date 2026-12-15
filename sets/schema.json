@@ -1,1 +1,105 @@
-{"$schema":"http://json-schema.org/draft-07/schema#","properties":{"accessories":{"items":{"properties":{"asset_id":{"description":"Roblox catalog asset id (the number in the item's web address).","type":"integer"},"name":{"description":"Catalog name of the item, or null if it could not be looked up.","type":["string","null"]},"slot":{"description":"Where it goes: hair, hat, face_accessory, neck, shoulders, front, back, waist, shirt, pants, face, gear, or accessory (slot unknown).","type":"string"},"source":{"description":"'bundled' (already in assets/cache) or 'catalog' (needs downloading).","type":"string"}},"required":["slot","asset_id","name","source"],"type":"object"},"type":"array"},"body_colors":{"description":"Skin colours per body part, hex strings.","type":"object"},"character":{"description":"Character this set was made for, or null.","type":["string","null"]},"description":{"description":"What the set is, in plain words.","type":"string"},"face":{"description":"Face image path, or null for the character's own face.","type":["string","null"]},"height":{"description":"1.0 = kid, 1.1-1.2 = grown-up.","type":["number","null"]},"name":{"description":"Set name, lowercase with _ (also the file name).","type":"string"},"outfit":{"description":"Painted outfit (top/bottom styles and colours) from avatars/<name>.json.","type":"object"},"pants_asset_id":{"description":"Roblox catalog id of the pants, or null.","type":["integer","null"]},"shirt_asset_id":{"description":"Roblox catalog id of the shirt, or null.","type":["integer","null"]},"source":{"description":"Where the set came from, e.g. avatars/holly.json or 'Roblox catalog (public pages)'.","type":"string"},"version":{"type":"integer"}},"required":["name","character","description","accessories"],"title":"Vic Story Engine outfit set","type":"object"}
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "properties": {
+    "accessories": {
+      "items": {
+        "properties": {
+          "asset_id": {
+            "description": "Roblox catalog asset id (the number in the item's web address).",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Catalog name of the item, or null if it could not be looked up.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slot": {
+            "description": "Where it goes: hair, hat, face_accessory, neck, shoulders, front, back, waist, shirt, pants, face, gear, or accessory (slot unknown).",
+            "type": "string"
+          },
+          "source": {
+            "description": "'bundled' (already in assets/cache), 'catalog' (needs downloading), or 'opencloud' (downloaded via your Roblox Open Cloud API key).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slot",
+          "asset_id",
+          "name",
+          "source"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "body_colors": {
+      "description": "Skin colours per body part, hex strings.",
+      "type": "object"
+    },
+    "character": {
+      "description": "Character this set was made for, or null.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "description": {
+      "description": "What the set is, in plain words.",
+      "type": "string"
+    },
+    "face": {
+      "description": "Face image path, a Roblox catalog face asset id (custom sets), or null for the character's own face.",
+      "type": [
+        "string",
+        "integer",
+        "null"
+      ]
+    },
+    "height": {
+      "description": "1.0 = kid, 1.1-1.2 = grown-up.",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "name": {
+      "description": "Set name, lowercase with _ (also the file name).",
+      "type": "string"
+    },
+    "outfit": {
+      "description": "Painted outfit (top/bottom styles and colours) from avatars/<name>.json.",
+      "type": "object"
+    },
+    "pants_asset_id": {
+      "description": "Roblox catalog id of the pants, or null.",
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "shirt_asset_id": {
+      "description": "Roblox catalog id of the shirt, or null.",
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "source": {
+      "description": "Where the set came from, e.g. avatars/holly.json, 'Roblox catalog (public pages)', or 'custom set (Roblox Open Cloud)'.",
+      "type": "string"
+    },
+    "version": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "name",
+    "character",
+    "description",
+    "accessories"
+  ],
+  "title": "Vic Story Engine outfit set",
+  "type": "object"
+}

@@ -1,16 +1,15 @@
 """Download Roblox assets by id, with an on-disk cache (assets/cache/<id>.bin).
 
 Everything the bundled characters and sets need is already in the cache, so nothing is downloaded for them.
-New clothing / hair needs a free Roblox Open Cloud API key (ROBLOX_API_KEY in keys.env, permission
-"legacy-asset:manage"). That is Roblox's official way: you can delete the key any time, and it is not your
-password. How to make one: CHARACTERS.md. This tool never asks for your Roblox password or browser login.
+New clothing / hair — custom sets — needs a free Roblox Open Cloud API key connected with
+``python sets.py connect`` (permission "legacy-asset:manage"; stored only in keys.env, never printed).
+That is Roblox's official way: you can delete the key any time, and it is not your password.
+How to make one: CHARACTERS.md. This tool never asks for your Roblox password or browser login.
 """
 import gzip
-import json
 import os
 import re
 import sys
-import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -35,8 +34,8 @@ def asset_id(ref):
 
 def _api_key():
     sys.path.insert(0, ROOT)
-    import settings
-    return settings.key("ROBLOX_API_KEY")
+    from rbx import opencloud
+    return opencloud.read_key()
 
 
 def _get(url, headers=None):
@@ -48,20 +47,19 @@ def _get(url, headers=None):
 def _download(aid):
     key = _api_key()
     if not key:
-        raise NeedKey("Roblox item %d is not bundled. To download new Roblox items, add a free ROBLOX_API_KEY to "
-                      "keys.env (steps in CHARACTERS.md), or use clothing that is already bundled." % aid)
-    # Roblox answers with where the file lives; that link is then fetched WITHOUT the key.
+        raise NeedKey("Roblox item %d is not bundled. To download new Roblox items (custom sets), connect a "
+                      "free Roblox Open Cloud API key first: python sets.py connect "
+                      "(steps in CHARACTERS.md) — or use clothing that is already bundled." % aid)
+    sys.path.insert(0, ROOT)
+    from rbx import opencloud
+    # Roblox answers with where the file lives; that link is then fetched WITHOUT the key,
+    # and the temporary link itself is never printed or stored.
     try:
-        info = json.loads(_get("https://apis.roblox.com/asset-delivery-api/v1/assetId/%d" % aid, {"x-api-key": key}))
-    except urllib.error.HTTPError as e:
-        body = e.read()[:200].decode("utf8", "replace")
-        if e.code in (401, 403):
-            raise NeedKey("Roblox refused the API key for item %d (HTTP %d). Check the key has the "
-                          "legacy-asset:manage permission and has not expired. %s" % (aid, e.code, body)) from None
-        raise RuntimeError("Roblox could not send item %d (HTTP %d): %s" % (aid, e.code, body)) from None
-    loc = info.get("location") or (info.get("locations") or [{}])[0].get("location")
-    if not loc:
-        raise RuntimeError("Roblox did not send item %d: %s" % (aid, info.get("errors") or info))
+        loc = opencloud.asset_location(key, aid)
+    except opencloud.OpenCloudError as e:
+        if e.status in (401, 403):
+            raise NeedKey(str(e)) from None
+        raise RuntimeError(str(e)) from None
     return _get(loc)
 
 

@@ -297,11 +297,13 @@ def check_voice(kokoro, refresh=False):
 
 
 def check_extras():
-    import settings
-    if settings.key("ROBLOX_API_KEY"):
-        ok("Roblox API key found (you can use any Roblox clothing for new characters)")
+    from rbx import opencloud
+    if opencloud.read_key():
+        ok("Roblox Open Cloud API key connected (custom sets unlocked: "
+           "python sets.py custom <name> --accessory <catalog id>)")
     else:
-        note("No Roblox API key: new characters can only mix the bundled clothes (that's fine). See CHARACTERS.md")
+        note("No Roblox Open Cloud API key connected: sets/characters can only use the bundled "
+             "clothes (that's fine). Connect a free key to make custom sets: python sets.py connect")
     roblox = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Roblox", "Versions") if WIN else \
         "/Applications/Roblox.app" if MAC else ""
     if roblox and os.path.exists(roblox):

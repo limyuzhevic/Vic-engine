@@ -30,11 +30,14 @@ python new_character.py coach --like dad --shirt-from principal --pants-from jax
 python new_character.py sam --like ben --shirt path/to/shirt.png --pants path/to/pants.png
 ```
 
-**C. Any Roblox item, or copy a Roblox account's look.** Needs a free Roblox API key in `keys.env`
-(`ROBLOX_API_KEY=`). If they don't have one, walk them through CHARACTERS.md section "Use any Roblox item" one step
-at a time. They paste the key into keys.env themselves; never into the chat. Then:
+**C. Custom sets: any Roblox item, or copy a Roblox account's look.** Needs their free Roblox Open Cloud API
+key connected. Check with `python sets.py status`. If it isn't connected, walk them through CHARACTERS.md
+Way 3 one step at a time, then they run `python sets.py connect` and paste the key at the hidden prompt
+themselves — never into the chat, and never print it. Then make the custom set end to end:
 
 ```
+python sets.py custom sam_look --like ben --shirt <catalog id> --pants <id> --accessory <id> --as sam
+python sets.py custom sam_look --from-user <RobloxUsername> --as sam
 python new_character.py sam --like ben --shirt <catalog id> --pants <id> --hair <id>
 python new_character.py sam --copy-user <RobloxUsername>
 ```
@@ -55,8 +58,9 @@ refresh the full cast picture: `python tools/cast_picture.py` then copy it over 
 
 ## If it fails
 
-- "not bundled ... add a free ROBLOX_API_KEY": that item isn't included; use way A/B, or set up the key (C).
+- "not bundled" / "no Open Cloud key connected": that item isn't included; use way A/B, or connect the key (C) with `python sets.py connect`.
 - "Roblox install not found": making characters needs Roblox installed (free from roblox.com/download). Videos with
   existing characters work without it.
-- "Roblox refused the API key": the key needs the **legacy-asset:manage** permission, may be expired, or its IP
-  allowlist doesn't include their computer. See CHARACTERS.md.
+- "Roblox refused the API key": run `python sets.py status` for the exact reason — usually the
+  **legacy-asset:manage** permission, an expired key (60 days unused), a group key, or its IP allowlist.
+  See CHARACTERS.md.

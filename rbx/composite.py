@@ -14,10 +14,30 @@ ATLAS_W, ATLAS_H = 1024, 512
 
 
 def roblox_content_dir():
-    base = os.path.join(os.environ["LOCALAPPDATA"], "Roblox", "Versions")
-    hits = glob.glob(os.path.join(base, "*", "content", "avatar", "compositing"))
+    """Where the local Roblox install keeps its avatar meshes.
+
+    Building a character (including a custom set) needs these body meshes,
+    which only come with Roblox itself — so this raises a plain-words
+    FileNotFoundError when Roblox isn't installed on this computer.
+    """
+    candidates = []
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if local_app_data:  # Windows
+        candidates += glob.glob(os.path.join(
+            local_app_data, "Roblox", "Versions", "*", "content", "avatar", "compositing"))
+    candidates += glob.glob(os.path.join(  # macOS
+        "/Applications", "Roblox.app", "Contents", "Resources", "content",
+        "avatar", "compositing"))
+    override = os.environ.get("ROBLOX_CONTENT_DIR")
+    if override:
+        candidates.insert(0, os.path.join(override, "avatar", "compositing"))
+    hits = [c for c in candidates if os.path.isdir(c)]
     if not hits:
-        raise FileNotFoundError("Roblox install not found under %s" % base)
+        raise FileNotFoundError(
+            "Roblox is not installed on this computer, so the 3D character "
+            "can't be built here yet (the body shapes come from Roblox). "
+            "Install it free from roblox.com/download, then build again. "
+            "Videos with the bundled characters work without it.")
     return os.path.dirname(os.path.dirname(hits[0]))
 
 

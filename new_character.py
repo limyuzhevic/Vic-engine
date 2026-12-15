@@ -5,7 +5,8 @@ Mix and match from the characters you already have (works offline, no account ne
     python new_character.py sam --like ben --shirt-from mia --pants-from dad --hair-from zoe --skin tan
     python new_character.py coach --like dad --role "the gym coach" --height 1.1
 
-Use any Roblox catalog item or account (needs the free ROBLOX_API_KEY in keys.env, see CHARACTERS.md):
+Use any Roblox catalog item or account (needs your free Roblox Open Cloud API key connected
+with `python sets.py connect`, see CHARACTERS.md). For outfit sets, `python sets.py custom` does it all:
 
     python new_character.py sam --like ben --shirt 6456894334 --hair 119537025570923
     python new_character.py sam --copy-user SomeRobloxName
@@ -66,7 +67,7 @@ def main():
     ap.add_argument("--shirt"); ap.add_argument("--pants")
     ap.add_argument("--hair", action="append", default=[], help="catalog id of a hat/hair/accessory (repeatable)")
     ap.add_argument("--bald", action="store_true")
-    ap.add_argument("--copy-user", help="copy what a Roblox account is wearing (needs ROBLOX_API_KEY)")
+    ap.add_argument("--copy-user", help="copy what a Roblox account is wearing (needs a connected Open Cloud key)")
     a = ap.parse_args()
 
     name = a.name.lower().strip()

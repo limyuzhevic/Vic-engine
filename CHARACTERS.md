@@ -41,10 +41,11 @@ If you have a Roblox shirt or pants template image (a .png, 585x559 pixels; you 
 python new_character.py sam --like ben --shirt my_shirt.png --pants my_pants.png
 ```
 
-## Way 3: Use any Roblox item (needs a free Roblox API key)
+## Way 3: Custom sets + any Roblox item (connect a free Roblox Open Cloud API key)
 
-Roblox only lets programs download clothing with a key. An **API key** is Roblox's official, safe way: it is NOT
-your password, it can only do what you allow, and you can delete it any time.
+Roblox only lets programs download clothing with a key. Connecting a **Roblox Open Cloud API key** unlocks
+**custom sets**: outfits made from any Roblox catalog clothing, hair and accessories. An API key is Roblox's
+official, safe way: it is NOT your password, it can only do what you allow, and you can delete it any time.
 
 > **Never give anyone your password or your browser "cookie" (.ROBLOSECURITY).** Anyone who asks for those, or a
 > tool that needs them, can steal your account. This project never asks for them.
@@ -60,31 +61,41 @@ your password, it can only do what you allow, and you can delete it any time.
    if you know it).
 6. Pick an expiration date if you like, then click **Save & Generate Key**.
 7. Click **Copy Key to Clipboard**. (You only see it once.)
-8. Open the file **`keys.env`** in this folder (with Notepad), paste it after `ROBLOX_API_KEY=` so the line looks
-   like `ROBLOX_API_KEY=abc123...`, and save. **Don't paste it into a chat.**
+8. Connect it: run `python sets.py connect` in this folder and paste the key at the hidden prompt. It is
+   checked with Roblox, then saved only in `keys.env` on your computer (never printed, never uploaded).
+   **Don't paste it into a chat.** Check the connection any time with `python sets.py status`.
 
 It must be a key on **your own** account (keys made for a group don't work for this).
 
 **Use it:** the catalog id is the number in an item's web address: roblox.com/catalog/**6456894334**/Cool-Shirt
 
 ```
+python sets.py custom coach_kit --like dad --shirt 6456894334 --pants 6460587931 --accessory 119537025570923
+python sets.py custom my_look --from-user SomeRobloxName    # custom set from what that account wears
 python new_character.py sam --like ben --shirt 6456894334 --pants 6460587931 --hair 119537025570923
 python new_character.py sam --copy-user SomeRobloxName      # copies what that account is wearing
 ```
 
-**If it says "refused the API key":** check step 4 (legacy-asset, manage) and step 5 (IP addresses), and that the
-key hasn't expired. Delete the key at the same page any time to turn it off.
+`sets.py custom` does the whole job in one command: saves the set, downloads its items through Open Cloud,
+dresses the character, and builds the 3D character (when Roblox is installed on that computer).
+
+**If it says "refused the API key":** run `python sets.py status` — it tells you which problem it is. Usually
+step 4 (legacy-asset, manage), step 5 (IP addresses), an expired key (unused keys expire after 60 days), or a
+group key instead of your own account's. Delete the key at the same page any time to turn it off.
 
 ## Sets: what each character wears
 
 Every character has an outfit set in `sets/` (`sets/holly.json`, `sets/santa.json`, ...):
 hair, hat, shirt, pants and the rest, with the real Roblox catalog names. The AI
-uses sets to dress characters, and to make new ones from catalog items:
+uses sets to dress characters, and — once your Open Cloud key is connected — to
+make **custom sets** from any catalog items:
 
 ```
+python sets.py connect
 python sets.py list
 python sets.py show santa
-python sets.py new elf_hat --character holly --accessory 5919566275
+python sets.py custom elf_girl --character holly --accessory 5919566275
+python sets.py custom my_look --from-user SomeRobloxName
 python sets.py apply santa --as santa
 ```
 

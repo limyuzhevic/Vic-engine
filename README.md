@@ -60,11 +60,11 @@ Your finished video appears at `bounce/clips/<name>/out.mp4` (1080x1920, ready f
 | voice | **Kokoro** (default): free, offline, runs on your PC — high-pitched `af_heart` at 1.15x speed, verified on every run | **Microsoft voices** via edge-tts: free, no account · **ElevenLabs**: best quality, free plan ~10 min/month, then paid |
 | music | a soft background bed is made for you | drop any instrumental in `audio/music.mp3` (free: YouTube Audio Library, pixabay.com/music) |
 | drawing the video | **Blender** (free) — GPU (Cycles) when one is found, Eevee otherwise | force one with `"renderer": "eevee"` / `"cycles"` / `"cycles-gpu"` in `settings.json`, or `--renderer` per render |
-| characters | 33 included; mix and match into new ones | any Roblox item with a free Roblox API key ([CHARACTERS.md](CHARACTERS.md)) |
-| outfits (sets) | every character has a set in `sets/` — hair, hat, shirt, pants and more | make new sets from any Roblox accessory: `python sets.py new <name> --accessory <id>` (see [sets/README.md](sets/README.md)) |
+| characters | 33 included; mix and match into new ones | any Roblox item with a free Roblox Open Cloud API key ([CHARACTERS.md](CHARACTERS.md)) |
+| outfits (sets) | every character has a set in `sets/` — hair, hat, shirt, pants and more | connect your Open Cloud key (`python sets.py connect`) and make **custom sets** from any Roblox item: `python sets.py custom <name> --accessory <id>` (see [sets/README.md](sets/README.md)) |
 
 Change the voice in `settings.json` (Claude can do it for you: *"use a girl's voice"*, *"switch to Kokoro"*). Kokoro is checked on every run and re-downloaded if it is missing or damaged; `python setup_check.py --kokoro-refresh` (or `python audio_tools/make_voice.py --kokoro-refresh`) forces a fresh download.
-Keys you add (ElevenLabs, Roblox) go in `keys.env`, which never leaves your computer.
+Keys you add (ElevenLabs, Roblox Open Cloud) go in `keys.env`, which never leaves your computer and is git-ignored.
 
 **This project never asks for your Roblox password or browser cookie.** If any tool asks for your `.ROBLOSECURITY`
 cookie, don't give it: that's how accounts get stolen.
@@ -87,6 +87,8 @@ Claude runs these for you, but you can too:
 ```
 python setup_check.py --fix                         install / check everything
 python setup_check.py --kokoro-refresh              force a fresh Kokoro download
+python sets.py connect                              connect your Roblox Open Cloud key (custom sets)
+python sets.py custom my_look --from-user SomeName   make a custom set end to end
 python sets.py list                                 see the outfit sets (sets/README.md)
 python make_video.py demo                           test video -> bounce/clips/demo/out.mp4
 python make_video.py new my_video --text "In this town, ..."
@@ -111,7 +113,7 @@ Tell Claude what happened (*"it says Blender was not found"*). The `setup` skill
 - **GPU rendering:** the renderer is `auto` by default — Cycles on a GPU when one is found (CUDA/Optix, HIP, Metal, oneAPI), Eevee when there is none, so the same project runs fast on a GPU machine or a Colab T4 and still works on a laptop with no GPU. Force it with `"renderer": "eevee" | "cycles" | "cycles-gpu"` in `settings.json`, `--renderer` on `run.py` / `story_render.py` / `make_video.py`, or the `VIC_RENDERER` environment variable. `setup_check.py` reports the detected GPU and the effective renderer. The Cycles path uses denoising and the same compositor bloom/grade as Eevee, so the Vic look carries over.
 - **Look:** brighter Vic look for Eevee (Blender 5.3.1), crisper preview shadows, bigger captions, new `vic` colour grade, one render job at a time so 6 GB machines don't run out of memory.
 - **Voice:** Kokoro is the default and is verified on every run; the narrator is the high-pitched `af_heart` voice at 1.15x speed.
-- **Sets:** `sets/` holds an outfit set for every bundled character, and `sets.py` lets the AI make new sets from Roblox catalog accessories (free Roblox API key in `keys.env`).
+- **Sets + custom sets:** `sets/` holds an outfit set for every bundled character. Connect a free Roblox Open Cloud API key (`python sets.py connect` — hidden prompt, checked with Roblox, saved only in git-ignored `keys.env`) and `python sets.py custom <name> --accessory <id>` / `--from-user <RobloxName>` / `--like <set>` makes a custom set end to end: saved, downloaded via Open Cloud, applied to the character, and built. `python sets.py status` checks the connection.
 - **Assets:** the binary assets (pictures, sounds, models — 597 files) ship as `assets.zip` in the GitHub Release `v0.1.0-assets`. On a fresh clone, run `python setup_check.py --fetch-assets` to download it (about 109 MB, once), check its SHA-256, and unpack it into `assets/`. That zip also carries the large animation file `assets/anims/r15.json`, which is too big to push to GitHub as a single file through the connector.
 
 ## License

@@ -153,4 +153,4 @@ Tell Claude what happened in normal words (*"it says Blender was not found"*). I
 | The computer gets really slow while rendering | Say *"render with fewer jobs"* (Claude sets `render_jobs` to 1). |
 | Rendering is slow and I have a graphics card | Run `python setup_check.py` and look at the Renderer line: it should say Cycles on GPU. If it says Eevee, the GPU wasn't found — say *"force the GPU renderer"* (Claude sets `"renderer": "cycles-gpu"` in `settings.json`) or render once with `--renderer cycles-gpu`. |
 | Rendering looks wrong on the GPU | Say *"use Eevee for this video"* (Claude renders with `--renderer eevee`); Eevee is the fallback and always works. |
-| It asks for your Roblox password or cookie | **It never should. Never give those to anyone.** For Roblox clothes, use the free API key in CHARACTERS.md. |
+| It asks for your Roblox password or cookie | **It never should. Never give those to anyone.** For Roblox clothes/custom sets, connect the free Open Cloud API key (`python sets.py connect`, CHARACTERS.md). |

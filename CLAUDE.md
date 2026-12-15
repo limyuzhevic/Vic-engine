@@ -33,6 +33,8 @@ If `settings.json` does not exist yet, the user has not been set up: start with 
 ```
 python setup_check.py [--fix]                        is everything installed? (--fix installs what's missing)
 python setup_check.py --kokoro-refresh               force a fresh Kokoro download
+python sets.py connect / status                      connect/check the user's Roblox Open Cloud key
+python sets.py custom <name> --accessory <id>        custom set end to end (needs connected key for new items)
 python sets.py list                                  outfit sets for the characters
 python make_video.py demo                            the built-in test video
 python make_video.py cast                            who can be in a video (picture: assets/cast_lineup.jpg)
@@ -70,5 +72,5 @@ Full rules: **bounce/STORY_PIPELINE.md**. Read it before staging a video. The ma
 | `bounce/render/`, `bounce/render/setlib/` | sets (built-in and saved) |
 | `examples/demo/` | the smallest complete example (script.txt + plan.json) |
 | `assets/` | characters, set models, sounds, textures, fonts |
-| `sets.py`, `sets/` | outfit sets for every character; `python sets.py list/new/apply/fetch` (see `sets/README.md`) |
+| `sets.py`, `sets/` | outfit sets for every character; `python sets.py connect/status/custom/list/new/apply/fetch` (see `sets/README.md`). Custom sets download via the user's Roblox Open Cloud key (`legacy-asset:manage`, in git-ignored `keys.env` — never print it, never ask for it in chat; the user pastes it at the hidden `sets.py connect` prompt) |
 | `ATTRIBUTION.md` | this engine is a rework of CocajolaOffical's Town Story Engine |
