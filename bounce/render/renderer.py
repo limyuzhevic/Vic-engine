@@ -64,16 +64,34 @@ def detect_gpu_devices():
 
 
 def enable_gpu_devices(kind):
-    """Enable the devices of `kind` in the Cycles preferences (GPU compute on)."""
+    """Enable only GPU devices of `kind`; CPU device explicitly OFF.
+
+    Returns list of enabled device names and logs them. Leaving the CPU
+    device enabled (or GPU devices not refreshed after switching
+    compute_device_type) can make Cycles render CPU-bound while reporting
+    device=GPU, so refresh, set every device explicitly, and verify.
+    """
+    enabled = []
     try:
         import bpy
         prefs = bpy.context.preferences.addons["cycles"].preferences
         prefs.compute_device_type = kind
         prefs.get_devices()
         for d in prefs.devices:
+            # GPU devices of the chosen type ON; CPU (and any other type) OFF.
             d.use = (d.type == kind)
-    except Exception:
-        pass
+            if d.use:
+                enabled.append(d.name)
+        # Refresh again so the enabled flags are committed before rendering.
+        prefs.get_devices()
+        enabled = [d.name for d in prefs.devices if getattr(d, "use", False)
+                   and d.type == kind]
+        print("VIC_RENDERER_DEVICES kind=%s enabled=%s cpu_off=%s" % (
+            kind, enabled,
+            all(not d.use for d in prefs.devices if d.type == "CPU")))
+    except Exception as e:
+        print("VIC_RENDERER_DEVICES failed kind=%s: %r" % (kind, e))
+    return enabled
 
 
 def resolve(requested="auto"):
@@ -143,16 +161,27 @@ def configure_eevee(scene, samples, final):
 
 
 def configure_cycles(scene, samples, final, device="GPU", gpu_type=None):
-    """Cycles setup: denoising on (low sample counts stay clean), modest
-    bounces so previews stay fast, GPU compute when a GPU was detected."""
+    """Cycles setup, everything on GPU when a GPU is present.
+
+    Denoiser matters: OPENIMAGEDENOISE runs on CPU every frame and can
+    dominate frame time / hide GPU use. With an OPTIX device use the
+    OPTIX denoiser (GPU); OIDN only for CPU / non-OPTIX devices.
+    """
     scene.render.engine = "CYCLES"
     cy = scene.cycles
     cy.samples = max(1, min(int(samples), 256))
     cy.use_denoising = True
+    denoiser = "OPTIX" if (device == "GPU" and gpu_type == "OPTIX") \
+        else "OPENIMAGEDENOISE"
     try:
-        cy.denoiser = "OPENIMAGEDENOISE"
+        cy.denoiser = denoiser
     except Exception:
-        pass
+        # Older/newer Blender enum differences: fall back, never crash.
+        try:
+            cy.denoiser = "OPENIMAGEDENOISE"
+            denoiser = "OPENIMAGEDENOISE (fallback)"
+        except Exception:
+            denoiser = "default"
     cy.max_bounces = 6 if final else 4
     cy.diffuse_bounces = 3
     cy.glossy_bounces = 3
@@ -161,8 +190,29 @@ def configure_cycles(scene, samples, final, device="GPU", gpu_type=None):
         cy.device = device
     except Exception:
         pass
+    enabled = []
     if device == "GPU" and gpu_type:
-        enable_gpu_devices(gpu_type)
+        enabled = enable_gpu_devices(gpu_type)
+    # Speed-only settings; look/samples defaults unchanged.
+    for obj, attr, val in (
+        # Keep BVH/textures between frames of an animation render.
+        (scene.render, "use_persistent_data", device == "GPU"),
+        # Adaptive sampling stops easy pixels early; threshold is the
+        # noise target, samples above remains the cap.
+        (cy, "use_adaptive_sampling", True),
+        (cy, "adaptive_threshold", 0.01 if final else 0.05),
+        (cy, "use_light_tree", True),
+        # One big GPU tile instead of many small CPU-style tiles.
+        (cy, "use_auto_tile", device == "GPU"),
+        (cy, "tile_size", 2048),
+    ):
+        try:
+            setattr(obj, attr, val)
+        except Exception:
+            pass
+    print("VIC_RENDERER_CYCLES device=%s gpu_type=%s denoiser=%s "
+          "samples=%s enabled=%s" % (device, gpu_type, denoiser,
+                                     cy.samples, enabled))
 
 
 def configure(scene, samples, final, requested="auto"):
