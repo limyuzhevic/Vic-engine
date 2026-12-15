@@ -22,8 +22,24 @@ Nothing here fails when there is no GPU: detection is all try/except, and
 the Eevee path is unchanged from the original engine.
 """
 import json
+import os
 
 RENDERERS = ("auto", "eevee", "cycles", "cycles-gpu")
+
+# OptiX denoiser weights. Some cloud GPU images (e.g. Colab T4) ship the
+# driver without this file; Blender then fails hard at render time when the
+# OPTIX denoiser is selected, instead of falling back.
+OPTIX_WEIGHT_PATHS = (
+    "/usr/share/nvidia/nvoptix.bin",
+    "/usr/share/nvidia/nvoptix/nvoptix.bin",
+    "/usr/lib/nvidia/nvoptix.bin",
+    r"C:\ProgramData\NVIDIA Corporation\OptiX\nvoptix.bin",
+)
+
+
+def optix_weights_present():
+    """True if the OptiX denoiser weights file exists in a known location."""
+    return any(os.path.isfile(p) for p in OPTIX_WEIGHT_PATHS)
 
 # Compute device types Blender's Cycles can use, best first. OPTIX (NVIDIA
 # RTX) is fastest where it exists; CUDA covers older NVIDIA cards; HIP is
@@ -165,23 +181,38 @@ def configure_cycles(scene, samples, final, device="GPU", gpu_type=None):
 
     Denoiser matters: OPENIMAGEDENOISE runs on CPU every frame and can
     dominate frame time / hide GPU use. With an OPTIX device use the
-    OPTIX denoiser (GPU); OIDN only for CPU / non-OPTIX devices.
+    OPTIX denoiser (GPU) when its weights file is present; if the weights
+    are missing (e.g. Colab T4 has no /usr/share/nvidia/nvoptix.bin, and
+    Blender fails hard instead of falling back), disable denoising so
+    rendering stays GPU-only with no CPU denoise. OIDN only for CPU /
+    non-OPTIX devices.
     """
     scene.render.engine = "CYCLES"
     cy = scene.cycles
     cy.samples = max(1, min(int(samples), 256))
-    cy.use_denoising = True
-    denoiser = "OPTIX" if (device == "GPU" and gpu_type == "OPTIX") \
-        else "OPENIMAGEDENOISE"
-    try:
-        cy.denoiser = denoiser
-    except Exception:
-        # Older/newer Blender enum differences: fall back, never crash.
+    if device == "GPU" and gpu_type == "OPTIX" and not optix_weights_present():
+        cy.use_denoising = False
+        denoiser = "NONE"
         try:
-            cy.denoiser = "OPENIMAGEDENOISE"
-            denoiser = "OPENIMAGEDENOISE (fallback)"
+            cy.denoiser = "NONE"
         except Exception:
-            denoiser = "default"
+            pass
+        print("VIC_RENDERER_DENOISER none: OPTIX weights nvoptix.bin not "
+              "found in %s; denoising disabled to stay GPU-only "
+              "(no CPU OIDN fallback)" % (", ".join(OPTIX_WEIGHT_PATHS),))
+    else:
+        cy.use_denoising = True
+        denoiser = "OPTIX" if (device == "GPU" and gpu_type == "OPTIX") \
+            else "OPENIMAGEDENOISE"
+        try:
+            cy.denoiser = denoiser
+        except Exception:
+            # Older/newer Blender enum differences: fall back, never crash.
+            try:
+                cy.denoiser = "OPENIMAGEDENOISE"
+                denoiser = "OPENIMAGEDENOISE (fallback)"
+            except Exception:
+                denoiser = "default"
     cy.max_bounces = 6 if final else 4
     cy.diffuse_bounces = 3
     cy.glossy_bounces = 3
