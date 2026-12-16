@@ -24,6 +24,8 @@ stub; a hand-written story.py also works), audio/vo_raw.*, audio/music.wav (inst
 Full rules: bounce/STORY_PIPELINE.md.
 """
 import argparse
+import hashlib
+import shutil
 import glob
 import json
 import math
@@ -47,24 +49,121 @@ def clip_dir(name):
     return os.path.join(CLIPS, name)
 
 
+# ---------- auto-director: script -> staged plan (never empty baseplate) ----------
+AVATARS = ["ben","dad","dad_rain","dex","doctor","doctor_suit","fogg","gary","grandma","holly","ivy","jax","kai","lily","lunchlady","mayor","mia","milo","mom","mrsclaus","nora","pip","pizza_guy","principal","red","remy","rosa","santa","skye","teacher","tess","theo","zoe"]
+ALIASES = {"mrs claus":"mrsclaus","mrs. claus":"mrsclaus","pizza guy":"pizza_guy","lunch lady":"lunchlady","big red":"red"}
+SET_KEYWORDS = [
+ (("christmas","santa","snow","north pole","elf"),"north_pole"),
+ (("school","class","teacher","principal","homework","student"),"school_front"),
+ (("hallway","locker"),"school_hall"),
+ (("cafeteria","lunch","pizza","restaurant","cafe","oven"),"cafeteria"),
+ (("doctor","hospital","sick","nurse"),"doctor_office"),
+ (("bedroom","sleep","bed","wake"),"bedroom"),
+ (("dining","dinner","kitchen","table"),"dining_room"),
+ (("park","playground","swing","slide"),"playground"),
+ (("maze","lost"),"maze_hall"),
+ (("night","midnight","dark","moon"),"baseplate_night"),
+ (("driveway","car","bus","street","crosswalk","road"),"driveway"),
+]
+ACTION_KEYWORDS = [
+ (("jump","hop","bounce","leap"),"jump"),(("fall","trip","slip","fell"),"fall"),
+ (("run","ran","chase","race","dash"),"run"),(("walk","stroll","march"),"walk"),
+ (("wave","hello","greet"),"wave"),(("point","look at"),"point"),
+ (("dance","spin","twirl"),"hop"),(("sleep","asleep","yawn"),"sleep"),
+ (("sit","sat"),"sit"),(("eat","bite","taste","chew"),"eat"),
+ (("hide","hidden","disappear","gone"),"hide"),(("appear","pop","pops","arrive"),"pop"),
+ (("shock","surprise","gasp","scream"),"shock"),(("laugh","giggle","smile"),"wave"),
+]
+def _pick_set(text, hint=None):
+    if hint:
+        h=hint.lower().replace(" ","_").replace("-","_")
+        known={"baseplate","baseplate_night","bedroom","cafeteria","dining_room","doctor_office","driveway","map_room","maze_hall","north_pole","park","playground","school_front","school_hall","school_hall_night"}
+        if h in known: return h
+        for keys,st in SET_KEYWORDS:
+            if any(k in hint.lower() for k in keys): return st
+    t=text.lower()
+    for keys,st in SET_KEYWORDS:
+        if any(k in t for k in keys): return st
+    return "park"
+def _pick_cast(text, hint=None):
+    cast=[]
+    if hint:
+        for x in re.split(r"[, ]+",hint):
+            x=x.strip().lower()
+            if x in AVATARS and x not in cast: cast.append(x)
+    t=" "+re.sub(r"[^a-z ]"," ",text.lower())+" "
+    for alias,av in ALIASES.items():
+        if alias in text.lower() and av not in cast: cast.append(av)
+    for av in AVATARS:
+        if re.search(r"\b"+av.replace("_"," ")+r"\b",t) or re.search(r"\b"+av+r"\b",t):
+            if av not in cast: cast.append(av)
+    for fallback in ("milo","mia","mayor"):
+        if len(cast)>=3: break
+        if fallback not in cast: cast.append(fallback)
+    return cast[:4]
+def auto_stage(text, set_hint=None, cast_hint=None):
+    """Deterministic director: real cast, real set, placed actors, actions
+    from the words of THIS script. Different script -> different plan."""
+    sents=[x.strip() for x in re.findall(r"[^.!?]+[.!?\"]*",text) if x.strip()]
+    cast=_pick_cast(text,cast_hint)
+    base_set=_pick_set(text,set_hint)
+    spots=[(-3.2,0.5,55),(3.2,0.5,-55),(0,2.2,0),(-1.6,3.4,25)]
+    beats=[]
+    for i,sent in enumerate(sents):
+        low=sent.lower(); words=sent.split()
+        present=[c for c in cast if c.replace("_"," ") in low or c in low] or cast[:3]
+        place={c:list(spots[j%len(spots)]) for j,c in enumerate(present)}
+        do=[]
+        # hook: big motion in first second, every video
+        if i==0:
+            do.append({"who":present[0],"do":"run","to":[spots[0][0]+2.6,0.5],"at":0})
+            if len(present)>1: do.append({"who":present[1],"do":"wave","at":"w2"})
+        for keys,verb in ACTION_KEYWORDS:
+            for k in keys:
+                if k in low:
+                    wi=max(0,min(len(words)-1,low.find(k)//6))
+                    act={"who":present[0],"do":verb,"at":f"w{wi}"}
+                    if verb=="run": act["to"]=[place[present[0]][0]+2.5,0.5]
+                    if verb=="walk": act["to"]=[place[present[0]][0]+1.8,1.2]
+                    if verb=="point" and len(present)>1: act["xy"]=place[present[1]][:2]
+                    if verb=="eat": act["item"]="pizza"
+                    if verb=="sleep": act["on"]="bed"
+                    if verb=="sit": act["on"]="bench"
+                    do.append(act)
+                    if len(present)>1 and verb in ("fall","jump","pop"):
+                        do.append({"who":present[1],"do":"shock","at":f"w{wi}"})
+                    break
+        if not do:
+            do.append({"who":present[0],"do":"wave" if i%2 else "hop","at":"w1"})
+            if len(present)>1: do.append({"who":present[1],"do":"face","face":"happy" if i%2 else "shock","at":"w2"})
+        beats.append({"text":sent,"set":_pick_set(sent,set_hint) if i else base_set,
+                      "place":place,"do":do,"life":[2,1]})
+    return {"cast":{c:c for c in cast},"beats":beats,
+            "auto_staged":True,"script_sha":hashlib.sha256(text.encode()).hexdigest()[:16]}
+
+
 def cmd_new(a):
     d = clip_dir(a.name)
-    os.makedirs(os.path.join(d, "audio"), exist_ok=True)
     text = a.text or (open(a.script, encoding="utf8").read() if a.script else "")
     text = re.sub(r"\s+", " ", text).strip()
+    if text and os.path.isdir(d):
+        # FRESH clip every time: never reuse an old plan/voice/video for a
+        # new script (that was the "same video every time" bug).
+        shutil.rmtree(d)
+    os.makedirs(os.path.join(d, "audio"), exist_ok=True)
     if text:
         open(os.path.join(d, "script.txt"), "w", encoding="utf8").write(text)
-    if not os.path.exists(os.path.join(d, "story.py")):
-        open(os.path.join(d, "story.py"), "w").write(STUB)
+        open(os.path.join(d, ".script_sha"), "w").write(hashlib.sha256(text.encode()).hexdigest())
+    open(os.path.join(d, "story.py"), "w").write(STUB)
     pp = os.path.join(d, "plan.json")
-    if text and not os.path.exists(pp):
-        # skeleton: one beat per sentence, to be staged (set, place, do) by the assistant
-        sents = re.findall(r"[^.!?]+[.!?\"]*", text)
-        beats = [dict(text=s.strip(), set="baseplate", place={}, do=[]) for s in sents if s.strip()]
-        json.dump(dict(cast={}, beats=beats), open(pp, "w", encoding="utf8"), indent=2)
+    if text:
+        plan = auto_stage(text, getattr(a, "set", None), getattr(a, "cast", None))
+        json.dump(plan, open(pp, "w", encoding="utf8"), indent=2)
+        print("auto-staged plan: cast", list(plan["cast"]), "sets",
+              sorted({b["set"] for b in plan["beats"]}), "beats", len(plan["beats"]),
+              "script_sha", plan["script_sha"])
     print("ready:", d)
-    print("next: stage plan.json (sets, places, actions), then: python make_video.py voice", a.name,
-          "   (or put your own recording at audio/vo_raw.mp3 first)")
+    print("next: python make_video.py voice", a.name)
 
 
 def make_voice(d):
@@ -79,7 +178,10 @@ def cmd_voice(a):
     if not os.path.exists(os.path.join(d, "script.txt")):
         sys.exit("no script.txt in %s yet: run  python make_video.py new %s --script your_script.txt" % (d, a.name))
     have = glob.glob(os.path.join(d, "audio", "vo_raw.*"))
-    if not have or a.redo:
+    sha_file = os.path.join(d, ".script_sha")
+    cur = hashlib.sha256(open(os.path.join(d,"script.txt"),encoding="utf8").read().encode()).hexdigest()
+    stale = not os.path.exists(sha_file) or open(sha_file).read().strip() != cur
+    if not have or a.redo or stale:
         make_voice(d)
     subprocess.run([sys.executable, os.path.join(B, "tools", "vo_prep.py"), d, os.path.join(d, "script.txt"),
                     str(a.target)], check=True)
@@ -236,6 +338,8 @@ def main():
     ap.add_argument("cmd", choices=["new", "voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--script")
+    ap.add_argument("--set", default=None, help="set hint for auto-staging")
+    ap.add_argument("--cast", default=None, help="comma cast hint for auto-staging")
     ap.add_argument("--text")
     ap.add_argument("--target", type=float, default=89.0)
     ap.add_argument("--jobs", default=None)
