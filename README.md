@@ -133,4 +133,5 @@ Come hang out in **VicMod** — announcements, leaks/teasers, video ideas, showc
 ## Customization 🐉
 AI can make custom creatures (dragons!), sets, animations, props and effects as JSON — Blender builds them.
 `python customization.py list` · `python customization.py build customization/examples/dragon.json --render dragon.png`
+Pull real Roblox stuff via Open Cloud: `python customization.py import-roblox <catalog id>` · `--from-user <name>` · `--place <id>`
 See [customization/README.md](customization/README.md).

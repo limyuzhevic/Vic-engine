@@ -1,6 +1,6 @@
 """Pure-Python validation for customization specs (no Blender needed)."""
 import re
-KINDS={"creature","set","animation","prop","effect"}
+KINDS={"creature","set","animation","prop","effect","character"}
 PRIMS={"box","sphere","cylinder","cone","torus"}
 HEX=re.compile(r"^#[0-9a-fA-F]{6}$")
 def _num(v): return isinstance(v,(int,float)) and not isinstance(v,bool)
@@ -23,7 +23,7 @@ def validate(spec):
         if not HEX.match(str(p.get("color","#ffffff"))): e.append(f"{w}.color must be #rrggbb")
         if "rot" in p and not _vec(p["rot"]): e.append(f"{w}.rot must be [x,y,z] degrees")
         if p.get("pivot") and not _vec(p["pivot"]): e.append(f"{w}.pivot must be [x,y,z]")
-    if spec.get("kind") in ("creature","set","prop") and not spec.get("parts"): e.append(f"{spec.get('kind')} needs at least one part")
+    if spec.get("kind") in ("creature","set","prop","character") and not spec.get("parts"): e.append(f"{spec.get('kind')} needs at least one part")
     anim=spec.get("animation") or (spec if spec.get("kind")=="animation" else None)
     if anim:
         if not _num(anim.get("fps",24)) or anim.get("fps",24)<=0: e.append("animation.fps must be positive")

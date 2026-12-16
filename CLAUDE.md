@@ -46,6 +46,7 @@ python make_video.py preview <name>                  quick low-res render + cont
 python make_video.py final <name>                    full 1080x1920 -> bounce/clips/<name>/out.mp4
 python new_character.py ...                          make a character (see CHARACTERS.md)
 python customization.py list/new/validate/build      AI-made creatures/sets/animations/props/effects (customization/README.md)
+python customization.py import-roblox <id>|--from-user <name>|--place <id>   pull Roblox catalog/avatar/place via Open Cloud key (keys.env) into customization/imported/
 ```
 
 ## Rules for every video (the house style)

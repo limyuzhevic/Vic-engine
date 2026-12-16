@@ -1,6 +1,6 @@
 {"$schema":"http://json-schema.org/draft-07/schema#","title":"Vic Engine customization spec",
  "type":"object","required":["kind","name","description"],
- "properties":{"kind":{"enum":["creature","set","animation","prop","effect"]},
+ "properties":{"kind":{"enum":["creature","set","animation","prop","effect","character"]},
   "name":{"pattern":"^[a-z0-9_]+$"},"description":{"type":"string"},
   "parts":{"type":"array","items":{"type":"object","required":["name","shape"],
     "properties":{"name":{"type":"string"},"shape":{"enum":["box","sphere","cylinder","cone","torus"]},

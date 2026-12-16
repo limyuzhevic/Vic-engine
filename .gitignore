@@ -14,3 +14,6 @@ FILMING_NOTES.md
 
 customization/*.blend
 customization/examples/*.blend
+customization/imported/
+assets/cache/*.bin
+assets/models/

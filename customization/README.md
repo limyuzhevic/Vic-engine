@@ -36,3 +36,17 @@ python customization.py build customization/examples/dragon.json --anim customiz
 1. Copy the closest example. 2. Change parts/colors/sizes — keep names unique,
    pivots on anything that hinges. 3. `validate`, fix errors. 4. `build --render`
    and LOOK at the picture. 5. Iterate until it reads clearly at phone size.
+
+## Import from Roblox (Open Cloud)
+Needs the connected Open Cloud key (`python sets.py connect`, legacy-asset:manage,
+stored only in keys.env, never printed). Downloads cache in `assets/cache/`
+(git-ignored); imported specs land in `customization/imported/` (git-ignored).
+```
+python customization.py import-roblox 5919566275 --kind prop   # catalog asset -> prop/creature/set/character
+python customization.py import-roblox --from-user builderman   # avatar -> character (R6 + worn items)
+python customization.py import-roblox --place 123456789        # place -> set
+python customization.py build customization/imported/builderman.json --render /tmp/b.png
+```
+Real .rbxm parts become spec parts (size/pos/color/rotation, neon -> emit);
+mesh parts become bounding boxes with `mesh_asset_id` kept for later swap-in.
+Clothing/image assets import as a placeholder box + roblox metadata.
