@@ -1,0 +1,44 @@
+{
+ "kind": "effect",
+ "name": "magic_portal",
+ "description": "Purple magic portal sparkles with a point light.",
+ "preview_frame": 18,
+ "parts": [
+  {
+   "name": "portal_ring",
+   "shape": "torus",
+   "pos": [
+    0,
+    0,
+    2.4
+   ],
+   "size": [
+    4.6,
+    4.6,
+    1.0
+   ],
+   "color": "#a855f7",
+   "emit": 2.2,
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  }
+ ],
+ "effect": {
+  "style": "portal",
+  "count": 60,
+  "colors": [
+   "#a855f7",
+   "#f0abfc",
+   "#ffffff"
+  ],
+  "spread": 2.2,
+  "height": 4.6,
+  "rise": 1.2,
+  "size": 0.2,
+  "light": true,
+  "seed": 11
+ }
+}

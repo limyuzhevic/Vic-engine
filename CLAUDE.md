@@ -25,6 +25,7 @@ Most people using this folder are beginners: often young, often new to coding an
 | wants a video, has an idea or a script, says "make a video" | `make-vic-video` |
 | wants ideas, a script, a hook or a title | `vic-story-scripts` |
 | wants a new character, different clothes, their own avatar | `new-character` |
+| wants a custom creature/set/animation/prop/effect (dragon, cave, portal...) | `customize` |
 
 If `settings.json` does not exist yet, the user has not been set up: start with the `setup` skill before anything else.
 
@@ -44,6 +45,7 @@ python make_video.py check <name>                    finds staging problems: fix
 python make_video.py preview <name>                  quick low-res render + contact sheets to look at
 python make_video.py final <name>                    full 1080x1920 -> bounce/clips/<name>/out.mp4
 python new_character.py ...                          make a character (see CHARACTERS.md)
+python customization.py list/new/validate/build      AI-made creatures/sets/animations/props/effects (customization/README.md)
 ```
 
 ## Rules for every video (the house style)
@@ -72,5 +74,6 @@ Full rules: **bounce/STORY_PIPELINE.md**. Read it before staging a video. The ma
 | `bounce/render/`, `bounce/render/setlib/` | sets (built-in and saved) |
 | `examples/demo/` | the smallest complete example (script.txt + plan.json) |
 | `assets/` | characters, set models, sounds, textures, fonts |
+| `customization.py`, `customization/` | custom creatures (dragons!), sets, animations, props, effects as JSON -> Blender geometry; examples in `customization/examples/` |
 | `sets.py`, `sets/` | outfit sets for every character; `python sets.py connect/status/custom/list/new/apply/fetch` (see `sets/README.md`). Custom sets download via the user's Roblox Open Cloud key (`legacy-asset:manage`, in git-ignored `keys.env` — never print it, never ask for it in chat; the user pastes it at the hidden `sets.py connect` prompt) |
 | `ATTRIBUTION.md` | this engine is a rework of CocajolaOffical's Town Story Engine |

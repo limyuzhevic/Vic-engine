@@ -1,0 +1,85 @@
+{
+ "kind": "prop",
+ "name": "treasure_chest",
+ "description": "Chunky treasure chest with gold trim and glowing gems.",
+ "parts": [
+  {
+   "name": "chest_base",
+   "shape": "box",
+   "pos": [
+    0,
+    0,
+    0.55
+   ],
+   "size": [
+    2.2,
+    1.4,
+    1.1
+   ],
+   "color": "#92400e"
+  },
+  {
+   "name": "chest_lid",
+   "shape": "box",
+   "pos": [
+    0,
+    -0.1,
+    1.35
+   ],
+   "size": [
+    2.2,
+    1.4,
+    0.55
+   ],
+   "color": "#b45309"
+  },
+  {
+   "name": "trim",
+   "shape": "box",
+   "pos": [
+    0,
+    0.72,
+    0.85
+   ],
+   "size": [
+    2.3,
+    0.1,
+    0.3
+   ],
+   "color": "#facc15",
+   "emit": 0.4
+  },
+  {
+   "name": "lock",
+   "shape": "box",
+   "pos": [
+    0,
+    0.78,
+    0.95
+   ],
+   "size": [
+    0.45,
+    0.12,
+    0.55
+   ],
+   "color": "#fde047",
+   "emit": 0.8
+  },
+  {
+   "name": "gem",
+   "shape": "sphere",
+   "pos": [
+    0,
+    0.86,
+    0.95
+   ],
+   "size": [
+    0.28,
+    0.15,
+    0.28
+   ],
+   "color": "#ef4444",
+   "emit": 2.0
+  }
+ ]
+}

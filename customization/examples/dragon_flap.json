@@ -1,0 +1,130 @@
+{
+ "kind": "animation",
+ "name": "dragon_flap",
+ "description": "Big wing flap + head bob for the dragon creature.",
+ "applies_to": "dragon",
+ "fps": 24,
+ "loop": true,
+ "tracks": [
+  {
+   "target": "wing_l",
+   "property": "rotation_euler",
+   "keys": [
+    [
+     1,
+     [
+      0,
+      -25,
+      0
+     ]
+    ],
+    [
+     12,
+     [
+      0,
+      35,
+      0
+     ]
+    ],
+    [
+     24,
+     [
+      0,
+      -25,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "target": "wing_r",
+   "property": "rotation_euler",
+   "keys": [
+    [
+     1,
+     [
+      0,
+      25,
+      0
+     ]
+    ],
+    [
+     12,
+     [
+      0,
+      -35,
+      0
+     ]
+    ],
+    [
+     24,
+     [
+      0,
+      25,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "target": "head",
+   "property": "rotation_euler",
+   "keys": [
+    [
+     1,
+     [
+      0,
+      0,
+      -6
+     ]
+    ],
+    [
+     12,
+     [
+      0,
+      0,
+      6
+     ]
+    ],
+    [
+     24,
+     [
+      0,
+      0,
+      -6
+     ]
+    ]
+   ]
+  },
+  {
+   "target": "body",
+   "property": "location",
+   "keys": [
+    [
+     1,
+     [
+      0,
+      0,
+      2.2
+     ]
+    ],
+    [
+     12,
+     [
+      0,
+      0,
+      2.45
+     ]
+    ],
+    [
+     24,
+     [
+      0,
+      0,
+      2.2
+     ]
+    ]
+   ]
+  }
+ ]
+}

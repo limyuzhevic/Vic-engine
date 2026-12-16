@@ -129,3 +129,8 @@ ambientCG (CC0); fonts Fredoka and Montserrat are SIL Open Font License. Not aff
 Come hang out in **VicMod** — announcements, leaks/teasers, video ideas, showcase, help, and updates for Vic Engine, Vic Engine Light and VicX:
 
 **https://discord.gg/Vt2Gv4EPs**
+
+## Customization 🐉
+AI can make custom creatures (dragons!), sets, animations, props and effects as JSON — Blender builds them.
+`python customization.py list` · `python customization.py build customization/examples/dragon.json --render dragon.png`
+See [customization/README.md](customization/README.md).
