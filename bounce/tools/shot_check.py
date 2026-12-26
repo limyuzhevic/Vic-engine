@@ -83,7 +83,7 @@ def _visible_prop(p, t):
 def _prop_boxes(S, t):
     out = []
     for p in S.props:
-        if p.get("kind") in ("box", "lib") and _visible_prop(p, t):
+        if p.get("kind") in ("box", "lib", "model") and _visible_prop(p, t):
             x, y, z, yaw = _prop_at(p, t)
             sx, sy, sz = p["size"]
             if abs(((yaw + 45) % 180) - 45) > 45:          # turned ~90 deg: swap the footprint
@@ -206,7 +206,7 @@ def check(S, fps=12):
     # every named prop must be seen: centre in frame, big enough, in at least one shot (the line names it)
     seen_ok, missing = set(), []
     for pr in S.props:
-        if pr.get("kind") not in ("lib", "box") or not pr.get("said"):   # only props this beat's line names
+        if pr.get("kind") not in ("lib", "box", "model") or not pr.get("said"):   # only props this beat's line names
             continue
         (x, y, z), (sx, sy, sz) = pr["pos"], pr["size"]
         c = [x, y, z + sz / 2]

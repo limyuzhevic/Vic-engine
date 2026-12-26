@@ -157,6 +157,11 @@ crowd.walkers(S, 0, S.duration, n=8, gait="scurry", speed=7.0)     # fire drill
 Never use a coloured box for an object the line names. Real props live in `render/proplib.py` (geometry: chunky,
 bevelled, Roblox-style) and `core/propinfo.py` (sizes, which can be held, furniture surfaces per set).
 
+- Real Roblox model (converted into `assets/models/<id>/`, e.g. by `python sets_agent.py <clip>` or `python -m rbx.model <id>`):
+  `"props": [{"model": 581503701, "name": "snowman", "pos": [4, -2, 0], "yaw": 0, "scale": 0.4, "show": "w4",
+  "path": [["w0", 4, -2, 0, 0, 0, 0.4], ["w6+0.22", 4, -2, 0, 2, 0, 0.4], ["w6+0.45", 4, -2, 0, 0, 0, 0.4]]}]`
+  (path keys: cue, x, y, yaw, z, pitch, scale). Its "name" counts as a model for the PICTURE check, and shot_check
+  treats it like a library prop (blocking, visibility).
 - Place: `"props": [{"prop": "cookie_jar", "on": "dining_table", "x": 2}]` (sits on the table top) or
   `{"prop": "lamp_broken", "name": "lamp", "pos": [x, y, z], "yaw": 25}`. `name` is the word the line uses.
 - Hold: `{"who": "leo", "do": "hold", "item": "controller", "at": "w2", "until": "w9"}` puts it in the right hand

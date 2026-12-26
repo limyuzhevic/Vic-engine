@@ -803,6 +803,31 @@ def build_beat(plan, i):
                             size=sg.get("size", 1.0), name="sign"))
         S.effect(show, "sfx", name=sg.get("sfx", "ding"), gain=0.5)
     for pr in b.get("props", []):
+        if pr.get("model"):                          # real Roblox model: {"model": 123, "name", "pos", "yaw", "scale", "path", "show", "hide"}
+            mid = str(pr["model"])                   # converted into assets/models/<id>/ (rbx/model.py, sets_agent.py)
+            mdir = os.path.join(os.path.dirname(B), "assets", "models", mid)
+            if not os.path.exists(os.path.join(mdir, "model.npz")):
+                raise ValueError("beat %d: model %s is not converted yet (run: python sets_agent.py or python -m rbx.model %s)"
+                                 % (i, mid, mid))
+            meta = json.load(open(os.path.join(mdir, "model.json")))
+            px, py, pz = (list(pr.get("pos", [0, 0, 0])) + [0.0])[:3]
+            sc = float(pr.get("scale", 1.0))
+            nm = pr.get("name") or str(meta.get("name") or mid)
+            said = any(w and re.search(r"\b%s" % re.escape(w), b["text"].lower()) for w in nm.lower().split())
+            lp = dict(kind="model", id=mid, name=nm, said=said, pos=(px, py, pz), yaw=pr.get("yaw", 0), scale=sc,
+                      size=tuple(v * sc for v in meta["size_studs"]), shadows=pr.get("shadows", True))
+            if pr.get("path"):                       # [[t, x, y, yaw(, z, pitch, scale)], ...], t = seconds or "wN"
+                lp["path"] = [tuple([at(k[0])] + [float(v) for v in k[1:]]) for k in pr["path"]]
+                for k_ in range(len(lp["path"])):
+                    if len(lp["path"][k_]) == 4:
+                        lp["path"][k_] = lp["path"][k_] + (pz,)
+            if pr.get("show") is not None or pr.get("hide") is not None:
+                sh = at(pr["show"]) if pr.get("show") is not None else 0.0
+                lp["vis"] = [[0.0, sh <= 0.0]] + ([[sh, True]] if sh > 0 else [])
+                if pr.get("hide") is not None:
+                    lp["vis"].append([at(pr["hide"]), False])
+            S.props.append(lp)
+            continue
         if pr.get("prop"):                           # prop library: {"prop": "cookie_jar", "on": "dining_table", "x"}
             if pr.get("on"):
                 px, py, pz = propinfo.place_on(b.get("set", "baseplate"), pr["on"], pr.get("x"), pr.get("y"))
