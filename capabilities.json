@@ -143,7 +143,8 @@
     "held:pizza_box_open",
     "prop:pizza_box_open",
     "held:pizza_slice",
-    "set:maze_exit"
+    "set:maze_exit",
+    "prop:pizza_slice"
    ]
   ],
   [
@@ -221,7 +222,8 @@
    [
     "prop:cookie jar",
     "prop:cookies",
-    "held:cookie"
+    "held:cookie",
+    "prop:cookie"
    ]
   ],
   [
