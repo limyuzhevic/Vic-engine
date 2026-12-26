@@ -28,6 +28,10 @@ def _evidence(b):
                 ev.add("model:" + nm.lower())
         if p.get("prop") in ("homework", "homework_desk"):
             ev.add("prop:homework")
+        for an in p.get("anims") or []:                  # an object that drops / hops / rises on screen (shot plan,
+            ev.add("verb:" + {"hop": "jump", "rise": "fly"}.get(an, an))   # sets agent): "the trophy fell" is staged
+            if an == "hop":
+                ev.add("verb:hop")
     for d in b.get("do", []):
         v = d.get("do")
         ev.add("verb:" + str(v))
