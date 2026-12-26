@@ -52,6 +52,7 @@ PUB_SEARCH = "https://apis.roblox.com/toolbox-service/v1/marketplace/%d?keyword=
 PUB_DETAILS = "https://apis.roblox.com/toolbox-service/v1/items/details?assetIds=%s"
 DELIVERY = "https://apis.roblox.com/asset-delivery-api/v1/assetId/%d"
 MODEL_TYPES = {10: "Model", 40: "MeshPart"}
+LIB = None               # sets library (sets_library.py): reuse models earlier runs already fetched
 MAX_ITEMS = 3            # at most this many new things per story
 MAX_TRIES = 3            # candidates tried per thing before giving up on it
 LOG = []
@@ -89,7 +90,7 @@ def key(*names):
 
 ROBLOX_KEY = key("ROBLOX_API_KEY", "ROBLOX_OPEN_CLOUD_API_KEY")
 GROQ_KEY = key("GROQ_API_KEY")
-_SECRETS = [k for k in (ROBLOX_KEY, GROQ_KEY) if k]
+_SECRETS = [k for k in (ROBLOX_KEY, GROQ_KEY, key("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN")) if k]
 
 
 def scrub(text):
@@ -183,14 +184,23 @@ def inventory():
         except Exception:  # noqa: BLE001
             pass
     stages = {n: list(v.get("stage", ())) for n, v in setinfo.SETS.items()}
-    return dict(sets=stages, hand_items=hand, placed_props=placed, converted_models=models,
+    libm = []
+    if LIB is not None:
+        try:
+            have = {m.split("=")[0] for m in models}
+            libm = [l for l in LIB.inventory_lines() if l.split("=")[0] not in have]
+        except Exception as e:  # noqa: BLE001
+            log("library inventory failed: %s" % scrub(e))
+    return dict(sets=stages, hand_items=hand, placed_props=placed, converted_models=models, library_models=libm,
                 built_in="actors (blocky people), turkeys, pigeons, bugs, a school bus (school_front), bikes, "
                          "background extras, sparkle/vanish effects, signs")
 
 
 SYSTEM = """You are the SETS agent of a Roblox-style story Short engine. You get a staged story (plan beats) and the
 engine's inventory. Decide if any line names a physical OBJECT, SET PIECE or VEHICLE that the engine cannot show with
-its inventory (sets, placed_props, hand_items, converted_models, built_in). People, faces, poses and actions are NOT
+its inventory (sets, placed_props, hand_items, built_in). converted_models and library_models ("id=name [tags]") are
+ready-made models from earlier stories: they only show up if you list them, so when one fits a needed object, list it
+like any other item and add "model_id": <that id> (no store search then). Prefer them over new searches. People, faces, poses and actions are NOT
 your job. Only ask for things a free Roblox Creator Store model could be: a snowman, a UFO, a rocket, a tree, a
 statue, a car, a balloon, a trophy, a giant cake... Never ask for something already in the inventory or a near
 synonym of it (a "swing" is the swing_set, "slides" is slide, "benches" exist in the park set, "presents" exist at
@@ -208,10 +218,10 @@ x left/right, y depth (camera is at +y looking toward -y; put objects a bit BEHI
 "show"/"hide" (word cues) make it appear / disappear inside the beat.
 
 Answer ONLY JSON:
-{"needed": [{"name": "snowman", "query": "snowman", "why": "beat 2 line names a snowman",
+{"needed": [{"name": "snowman", "query": "snowman", "model_id": null, "why": "beat 2 line names a snowman",
   "height": 6, "uses": [{"beat": 2, "pos": [5, -2], "yaw": -20, "show": null, "hide": null,
   "anim": [{"type": "hop", "at": "w4", "height": 2}]}]}]}
-"query" = 1-3 plain words to search the Roblox Creator Store. "height" = real height in studs (a person is 5).
+"query" = 1-3 plain words to search the Roblox Creator Store. "model_id" = a converted_models/library_models id, or null. "height" = real height in studs (a person is 5).
 If nothing is missing: {"needed": []}"""
 
 
@@ -717,6 +727,88 @@ def engine_supports_models():
     return os.path.exists(p) and 'pr.get("model")' in open(p, encoding="utf8").read()
 
 
+# ------------------------------------------------------------------ sets library
+def open_lib():
+    global LIB
+    try:
+        import sets_library
+        hf = key("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN")      # keys.env works too
+        if hf and not os.environ.get("HF_TOKEN"):
+            os.environ["HF_TOKEN"] = hf
+        LIB = sets_library.open_library()
+        if LIB is not None:
+            LIB.load()
+            log("sets library %s: %d model(s)" % (LIB.name, len(LIB.records())))
+    except Exception as e:  # noqa: BLE001 - no library never stops a run
+        log("sets library unavailable (%s); using the Roblox store only" % scrub(e))
+        LIB = None
+    return LIB
+
+
+def library_candidates(item, q):
+    """Models we already have (local converted folder or the library) that fit this item, best first."""
+    out, seen = [], set()
+    mid = item.get("model_id")
+    try:
+        mid = int(mid) if mid not in (None, "", "null") else None
+    except (TypeError, ValueError):
+        mid = None
+    if mid:
+        rec = LIB.get(mid) if LIB is not None else None
+        if rec or os.path.exists(os.path.join(MODELS, str(mid), "model.npz")):
+            out.append(dict(id=mid, name=(rec or {}).get("asset_name") or (rec or {}).get("name") or str(mid),
+                            creator=(rec or {}).get("creator"), votes=(rec or {}).get("votes"), up=(rec or {}).get("up"),
+                            type=(rec or {}).get("type"), match=1.0, picked="agent"))
+            seen.add(mid)
+    if LIB is not None:
+        try:
+            for rec in LIB.search("%s %s" % (q, item.get("name") or ""), 0.6) + LIB.search(q, 0.6):
+                if rec["asset_id"] not in seen:
+                    seen.add(rec["asset_id"])
+                    out.append(dict(id=rec["asset_id"], name=rec.get("asset_name") or rec.get("name"),
+                                    creator=rec.get("creator"), votes=rec.get("votes"), up=rec.get("up"),
+                                    type=rec.get("type"), match=rec["match"], picked="keyword"))
+        except Exception as e:  # noqa: BLE001
+            log("library search failed: %s" % scrub(e))
+    return out
+
+
+def from_library(aid):
+    """-> (folder, meta) from the local folder or the library download, or None."""
+    folder = os.path.join(MODELS, str(aid))
+    if not os.path.exists(os.path.join(folder, "model.npz")) and LIB is not None:
+        folder = LIB.download(aid, MODELS) or folder
+    if os.path.exists(os.path.join(folder, "model.npz")) and os.path.exists(os.path.join(folder, "model.json")):
+        return folder, json.load(open(os.path.join(folder, "model.json")))
+    return None
+
+
+def story_name(plan, clip):
+    s = os.environ.get("SETS_STORY") or plan.get("title")
+    if not s:
+        st = os.path.join(clip, "script.txt")
+        s = open(st, encoding="utf8").read().strip().splitlines()[0] if os.path.exists(st) else ""
+    if not s and plan.get("beats"):
+        s = plan["beats"][0].get("text", "")
+    return re.sub(r"\s+", " ", str(s)).strip()[:100] or os.path.basename(clip)
+
+
+def remember(item, q, cand, folder, meta, placed, story):
+    if LIB is None:
+        return
+    try:
+        import sets_library
+        rec = sets_library.record_from_meta(cand["id"], meta, {
+            "tags": [item.get("name"), q], "queries": [q], "height_used": item.get("height"),
+            "scale_used": placed[0]["scale"] if placed else None, "story": story})
+        LIB.add_model(folder, rec)
+        LIB.add_use({"asset_id": int(cand["id"]), "story": story, "name": item.get("name"), "query": q,
+                     "placements": placed, "anims": [a.get("type") for u in item.get("uses") or []
+                                                     for a in (u.get("anim") or []) if isinstance(a, dict)]})
+    except Exception as e:  # noqa: BLE001
+        log("library: could not queue %s (%s)" % (cand.get("id"), scrub(e)))
+
+
 # ------------------------------------------------------------------ main
 def run(plan_path, out_path=None, dry=False, need=None):
     T0 = time.time()
@@ -724,6 +816,9 @@ def run(plan_path, out_path=None, dry=False, need=None):
     plan = json.load(open(plan_path))
     report = dict(plan=os.path.relpath(os.path.abspath(plan_path), ROOT), started=time.strftime("%Y-%m-%d %H:%M:%S %Z"),
                   needed=[], fetched=[], skipped=[], scope_gaps=GAPS, log=LOG, timings={})
+    story = story_name(plan, clip)
+    if not dry:
+        open_lib()
     if not engine_supports_models():
         log("this engine's plan_story.py has no {\"model\": id} props yet; plan passes through unchanged")
         report["passthrough"] = "engine lacks model props"
@@ -745,15 +840,40 @@ def run(plan_path, out_path=None, dry=False, need=None):
     for item in need:
         t = time.time()
         q = str(item.get("query") or item.get("name"))[:60]
-        ranked, src = rank(q)
+        got = None
+        for cand in ([] if dry else library_candidates(item, q))[:MAX_TRIES]:   # 1) what we already have
+            t1 = time.time()
+            try:
+                hit = from_library(cand["id"])
+                if not hit:
+                    continue
+                folder, meta = hit
+                bad = usable(meta)
+                if bad:
+                    log("  library %s rejected: %s" % (cand["id"], bad))
+                    continue
+                if not os.path.exists(os.path.join(folder, "model.glb")):
+                    export(folder)
+                files = sorted(f for f in os.listdir(folder) if f.startswith(("model.", "tex_")))
+                got = (cand, folder, meta, [f for f in files if f not in ("model.npz", "model.json")], True,
+                       round(time.time() - t1, 1))
+                src = "library (%s match %.2f)" % (cand["picked"], cand["match"])
+                log("%r: reusing library model %s %r (%s)" % (q, cand["id"], cand["name"], src))
+                break
+            except Exception as e:  # noqa: BLE001
+                log("  library %s failed: %s" % (cand["id"], scrub(e)))
+        if got:
+            ranked = []
+        else:                                                                   # 2) the Roblox Creator Store
+            ranked, src = rank(q)
         report["timings"]["search_%s_s" % re.sub(r"\W+", "_", q)] = round(time.time() - t, 1)
-        log("%r: %d free usable candidates via %s search%s" % (q, len(ranked), src,
-            (" (best: %s %s, %s votes)" % (ranked[0]["id"], ranked[0]["name"], ranked[0]["votes"])) if ranked else ""))
+        if not got:
+            log("%r: %d free usable candidates via %s search%s" % (q, len(ranked), src,
+                (" (best: %s %s, %s votes)" % (ranked[0]["id"], ranked[0]["name"], ranked[0]["votes"])) if ranked else ""))
         if dry:
             report["fetched"].append(dict(name=item.get("name"), query=q, candidates=ranked[:5], search=src))
             continue
-        got = None
-        for cand in ranked[:MAX_TRIES]:
+        for cand in ([] if got else ranked[:MAX_TRIES]):
             t1 = time.time()
             try:
                 folder, meta, cached = convert(cand["id"])
@@ -776,6 +896,8 @@ def run(plan_path, out_path=None, dry=False, need=None):
         cand, folder, meta, files, cached, secs = got
         placed = place(plan, item, cand["id"], meta)
         changed = changed or bool(placed)
+        if placed:
+            remember(item, q, cand, folder, meta, placed, story)
         s = meta["stats"]
         report["fetched"].append(dict(
             name=item.get("name"), query=q, search=src, asset_id=cand["id"], asset_name=cand["name"], creator=cand["creator"],
@@ -804,6 +926,12 @@ def run(plan_path, out_path=None, dry=False, need=None):
     elif out_path and not dry:
         json.dump(plan, open(out_path, "w"), indent=1)
     report["changed"] = bool(changed and not dry)
+    if LIB is not None and not dry:
+        t = time.time()
+        st = LIB.flush("sets agent: " + story[:60])
+        report["library"] = {"store": LIB.name, "models": len(LIB.records()), "save": st}
+        report["timings"]["library_save_s"] = round(time.time() - t, 1)
+        log("sets library: " + st)
     report["timings"]["total_s"] = round(time.time() - T0, 1)
     if GAPS:
         log("API scope gaps: " + ", ".join(sorted({g["scope"] for g in GAPS})))
@@ -818,12 +946,24 @@ def fetch_only(plan_path):
     plan = json.load(open(plan_path))
     ids = sorted({int(p["model"]) for b in plan.get("beats", []) for p in b.get("props", []) if p.get("model")})
     bad = []
+    if ids:
+        open_lib()
     for aid in ids:
         try:
+            hit = from_library(aid)
+            if hit:
+                folder, meta = hit
+                if not os.path.exists(os.path.join(folder, "model.glb")):
+                    export(folder)
+                log("model %d ready (library)" % aid)
+                continue
             folder, meta, cached = convert(aid)
             if not os.path.exists(os.path.join(folder, "model.glb")):
                 export(folder)
             log("model %d ready (%s)" % (aid, "cached" if cached else "downloaded + converted"))
+            if LIB is not None and not LIB.get(aid):
+                import sets_library
+                LIB.add_model(folder, sets_library.record_from_meta(aid, meta, {"story": story_name(plan, os.path.dirname(os.path.abspath(plan_path)))}))
         except Exception as e:  # noqa: BLE001
             bad.append(aid)
             log("model %d FAILED: %s" % (aid, scrub(e)))
@@ -832,6 +972,8 @@ def fetch_only(plan_path):
             b["props"] = [p for p in b.get("props", []) if not (p.get("model") and int(p["model"]) in bad)]
         json.dump(plan, open(plan_path, "w"), indent=1)
         log("removed props for models %s from the plan" % bad)
+    if LIB is not None:
+        log("sets library: " + LIB.flush("sets agent fetch-only"))
     log("fetch-only done in %.1fs" % (time.time() - T0))
     return bad
 
