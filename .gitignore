@@ -17,3 +17,12 @@ customization/examples/*.blend
 customization/imported/
 assets/cache/*.bin
 assets/models/
+
+# binary assets unpacked from the release zip (python setup_check.py --fetch-assets): never commit them
+assets/anims/r15.json
+assets/cast_lineup.jpg
+assets/fonts/
+assets/generated/
+assets/avatars_classic/*/*.png
+assets/sfx/*.wav
+assets/textures/*.jpg

@@ -41,6 +41,7 @@ def write(path, a, sr):
 
 
 a = read(raw, SR)
+raw_secs = len(a) / SR
 a = N.tidy(a, SR, maxp)
 d0 = len(a) / SR
 speed = min(1.25, max(1.0, d0 / target))
@@ -52,11 +53,15 @@ subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tight, "-filter:a", "atempo
 a = read(out48, SR)
 dur = len(a) / SR
 toks = open(script, encoding="utf8").read().split()
-align = N.aligner()
-T = align(a, toks)
+try:
+    align = N.aligner()
+    T = align(a, toks)
+except Exception as e:  # noqa: BLE001 - no aligner on this machine: even timings by word weight, never no voice
+    print("word aligner unavailable (%s): spacing the words by length instead" % str(e)[:160])
+    T = [None] * len(toks)
+miss = sum(1 for x in T if x is None)        # counted once here (aligning a second time just to count is slow)
 T = N.fill(T, toks, dur)
 json.dump(dict(words=toks, times=[[round(s, 3), round(e, 3)] for s, e in T], duration=round(dur, 3)),
           open(os.path.join(clip, "timings.json"), "w"), indent=0)
-miss = sum(1 for x in align(a, toks) if x is None)
 print("raw %.1fs  tidy %.1fs  speed %.3f  final %.1fs  words %d  unaligned %d" % (
-    len(read(raw, SR)) / SR, d0, speed, dur, len(toks), miss))
+    raw_secs, d0, speed, dur, len(toks), miss))

@@ -50,7 +50,7 @@ Props: `S.props.append(dict(kind="box", pos=(x,y,z_bottom), size=(sx,sy,sz), col
 ## Running
     cd <this project folder>
     python bounce/run.py bounce/scenes/<scene>.py --fps 30 --sheet-only --out bounce/out/<yourname>_<n>
-      -> bake.json, curves.png (every animated channel at 30 fps), frames/NNNN.png, sheet_NN.jpg (1 s each)
+      -> bake.json, curves.png (every animated channel at 30 fps; not with --sheet-only), frames/NNNN.png, sheet_NN.jpg (1 s each)
     python bounce/run.py bounce/scenes/<scene>.py --curves            # curves only, no render (instant)
     python bounce/tools/compare.py <ref id> <ref f0> <ref f1> bounce/out/<dir>/frames <our f0> <out.jpg>
       -> reference frames on top, ours below, same timing (render at --fps 30 for 1:1)

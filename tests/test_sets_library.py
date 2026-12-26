@@ -91,6 +91,23 @@ try:
     A.convert = lambda aid: (_ for _ in ()).throw(AssertionError("store download on fetch-only"))
     assert A.fetch_only(os.path.join(clip, "plan.json")) == []
     assert os.path.exists(os.path.join(A.MODELS, "990000000014", "model.glb"))
+    # fetch-only with several props: library downloads run side by side; one the library lacks (and the store
+    # can't give) is dropped from the plan instead of breaking the render
+    lib4 = L.LocalLibrary(os.path.join(tmp, "store2")).load()
+    lib4.add_model(fake_model(os.path.join(tmp, "src4"), 990000000015, "UFO"),
+                   L.record_from_meta(990000000015, {"name": "UFO", "size_studs": [2, 2, 2], "stats": {"parts": 1}}))
+    assert lib4.flush("test").startswith("saved")
+    p3 = json.load(open(os.path.join(clip, "plan.json")))
+    p3["beats"][0]["props"] = p3["beats"][0].get("props", []) + [
+        {"model": 990000000015, "pos": [2, 3, 0], "sets_agent": True}, {"model": 990000000099, "pos": [0, 4, 0], "sets_agent": True}]
+    json.dump(p3, open(os.path.join(clip, "plan.json"), "w"))
+    A.MODELS = os.path.join(tmp, "box4"); os.makedirs(A.MODELS); A.LIB = None
+    A.convert = lambda aid: (_ for _ in ()).throw(RuntimeError("not in the store either"))
+    assert A.fetch_only(os.path.join(clip, "plan.json")) == [990000000099]
+    for mid in (990000000014, 990000000015):
+        assert os.path.exists(os.path.join(A.MODELS, str(mid), "model.glb")), mid
+    left = [p.get("model") for p in json.load(open(os.path.join(clip, "plan.json")))["beats"][0]["props"]]
+    assert 990000000099 not in left and 990000000015 in left and 990000000014 in left, left
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 print("ALL PASSED")

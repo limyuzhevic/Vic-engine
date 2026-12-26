@@ -2,7 +2,7 @@
 
     python bounce/run.py bounce/scenes/demo.py                    # 24 fps, 540x960 preview
     python bounce/run.py bounce/scenes/demo.py --fps 24 --res 1080x1920 --samples 32 --out bounce/out/demo_final
-    python bounce/run.py bounce/scenes/walk.py --sheet-only        # bake + render, sheet of every frame, no mp4
+    python bounce/run.py bounce/scenes/walk.py --sheet-only        # bake + render, sheet of every frame, no mp4/curves
     python bounce/run.py bounce/scenes/walk.py --curves            # also plot the channel curves (no Blender)
 
 A scene script defines build() -> anim.Scene (see scenes/demo.py).
@@ -72,8 +72,9 @@ def main():
     data = sc.bake(args.fps)
     bake = os.path.join(out, "bake.json")
     anim.save(data, bake)
-    import plot_curves
-    plot_curves.plot(sc, os.path.join(out, "curves.png"), fps=30)
+    if args.curves or not args.sheet_only:     # story segments (--sheet-only) skip the critic's curve plot: saves time
+        import plot_curves
+        plot_curves.plot(sc, os.path.join(out, "curves.png"), fps=30)
     print("baked", len(data["frames"]), "frames ->", bake)
     if args.curves:
         return
@@ -94,6 +95,11 @@ def main():
     if args.look:
         cmd += ["--look", args.look]
     r = subprocess.run(cmd, capture_output=True, text=True)
+    if "RENDERED" not in r.stdout:               # one more try: GPU/driver hiccups are often transient
+        print(r.stdout[-4000:])
+        print(r.stderr[-4000:])
+        print("render failed (exit %s); trying once more" % r.returncode, flush=True)
+        r = subprocess.run(cmd, capture_output=True, text=True)
     if "RENDERED" not in r.stdout:
         print(r.stdout[-4000:])
         print(r.stderr[-4000:])

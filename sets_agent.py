@@ -948,6 +948,18 @@ def fetch_only(plan_path):
     bad = []
     if ids:
         open_lib()
+    if LIB is not None and len(ids) > 1:            # several props: download them from the library side by side
+        from concurrent.futures import ThreadPoolExecutor
+
+        def prefetch(aid):
+            try:
+                if not os.path.exists(os.path.join(MODELS, str(aid), "model.npz")) and LIB.get(aid):
+                    LIB.download(aid, MODELS)
+            except Exception as e:  # noqa: BLE001 - the loop below retries / falls back to the store
+                log("model %d: library prefetch failed (%s)" % (aid, scrub(e)))
+
+        with ThreadPoolExecutor(min(4, len(ids))) as ex:
+            list(ex.map(prefetch, ids))
     for aid in ids:
         try:
             hit = from_library(aid)

@@ -49,6 +49,7 @@ python customization.py list/new/validate/build      AI-made creatures/sets/anim
 python customization.py import-roblox <id>|--from-user <name>|--place <id>   pull Roblox catalog/avatar/place via Open Cloud key (keys.env) into customization/imported/
 python sets_agent.py bounce/clips/<name> [--dry-run|--fetch-only]   sets agent: AI finds props/sets the story needs but the engine lacks, fetches free Creator Store models (Open Cloud key), converts + places + animates them in plan.json
 python sets_library.py list [query] | get <id> | seed <id>[:name[:creator[:tags]]]   sets library: every model the sets agent used, reused before any store search
+python tests/run_all.py                              every offline test (no Blender/network/keys); run it after changing the engine
 ```
 
 ## Rules for every video (the house style)

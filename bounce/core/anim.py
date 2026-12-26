@@ -241,8 +241,23 @@ class Actor:
             return self.spring[c]
         return self.spring.get(c.split(".")[0])
 
+    def _prepare_sig(self, duration, rate):
+        """Everything prepare() reads, snapshotted (copies, so later in-place edits change the signature)."""
+        return (duration, rate, self.pitch_legs,
+                tuple((c, ch.default, tuple(ch.keys)) for c, ch in self.ch.items()),
+                tuple(sorted((k, repr(v)) for k, v in self.spring.items())),
+                tuple(sorted((k, repr(v)) for k, v in self.spring_keys.items())),
+                tuple(sorted(self.lag.items())),
+                tuple(sorted((k, tuple(v)) for k, v in self._nospring.items())))
+
     def prepare(self, duration, rate=480):
-        """Simulate every sprung channel over the scene (semi-implicit Euler at `rate` Hz)."""
+        """Simulate every sprung channel over the scene (semi-implicit Euler at `rate` Hz).
+        Memoized: when nothing prepare() reads has changed since the last call, the existing simulation is kept
+        (the result would be identical; check/bake/shot checks call this many times per beat)."""
+        sig = self._prepare_sig(duration, rate)
+        if self._sim and getattr(self, "_prepare_key", None) == sig:
+            return
+        self._prepare_key = None
         self._sim = {}
         n = int(duration * rate) + 2
         dt = 1.0 / rate
@@ -296,6 +311,7 @@ class Actor:
                 x += v * dt
                 arr.append(x)
             self._sim[c] = (rate, arr)
+        self._prepare_key = sig
 
     def _raw(self, c, t):
         s = self._sim.get(c)

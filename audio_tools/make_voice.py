@@ -19,6 +19,7 @@ import asyncio
 import json
 import os
 import sys
+import time
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -84,7 +85,15 @@ def ensure_kokoro(force=False):
         dst = os.path.join(KOKORO_DIR, name)
         if force or not _kokoro_file_ok(name):
             print("downloading the free Kokoro voice model (%s)..." % name)
-            urllib.request.urlretrieve(url, dst + ".part")
+            for attempt in range(3):                      # a dropped connection gets two more tries
+                try:
+                    urllib.request.urlretrieve(url, dst + ".part")
+                    break
+                except Exception as e:  # noqa: BLE001
+                    if attempt == 2:
+                        raise
+                    print("  download interrupted (%s), trying again..." % str(e)[:120])
+                    time.sleep(3 * (attempt + 1))
             os.replace(dst + ".part", dst)
             if not _kokoro_file_ok(name):
                 raise RuntimeError("Kokoro model %s downloaded but is the wrong size" % name)

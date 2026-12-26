@@ -220,11 +220,12 @@ def pin_base(a, t0, t1, path):
     cache = {}
 
     def ends(actor):
-        key = id(actor._sim)
-        if key not in cache:
-            cache.clear()
-            cache[key] = (_base_raw(actor, t0), _base_raw(actor, t1))
-        return cache[key]
+        # keyed on the simulation object itself (kept alive here), not id(): a freed dict's id can be reused by
+        # the next simulation, which used to hand back stale end values now and then
+        if cache.get("sim") is not actor._sim:
+            cache["sim"] = actor._sim
+            cache["v"] = (_base_raw(actor, t0), _base_raw(actor, t1))
+        return cache["v"]
 
     @a.layer
     def _pin(actor, t):
@@ -246,14 +247,13 @@ def pin_sit(a, t0, t1, legs_world, base_path):
     cache = {}
 
     def ends(actor):
-        key = id(actor._sim)
-        if key not in cache:
-            cache.clear()
+        if cache.get("sim") is not actor._sim:       # the simulation object itself, not its (reusable) id()
+            cache["sim"] = actor._sim
             p0, p1 = _raw_pose(actor, t0), _raw_pose(actor, t1)
             w0 = {g: p0[g + ".swing"] - p0["torso.pitch"] for g in ("lleg", "rleg")}
             w1 = {g: p1[g + ".swing"] - p1["torso.pitch"] for g in ("lleg", "rleg")}
-            cache[key] = (w0, w1, _base_of(p0), _base_of(p1))
-        return cache[key]
+            cache["v"] = (w0, w1, _base_of(p0), _base_of(p1))
+        return cache["v"]
 
     @a.layer
     def _pin(actor, t):

@@ -262,31 +262,52 @@ def cmd_check(a):
                 print("beat %2d picture waiver %r: %s   <- show the user" % (i, word, why))
             for x in warn:
                 print("beat %2d picture warning: %s" % (i, x))
+    crashed = []
     for i, seg in enumerate(st.SEGMENTS):
         name, t0, t1, set_name = seg[:4]
         os.environ["SEG"] = str(i)
-        S = st.build(i)
-        msgs = []
-        if set_name.replace("_night", "") not in setinfo.SETS and set_name not in setinfo.SETS:
-            msgs.append("unknown set %r: build it (render/setlib) first" % set_name)
-        for t, x, y, ov in S.collisions():
-            msgs.append("bodies overlap: %s + %s at %.2fs (%.2f studs)" % (x, y, t, ov))
-        import shot_check                     # camera + extras/creature checks (OLD_VIDEO_ISSUES.md 10-18)
-        msgs += shot_check.check(S)
-        cuts = sorted([c[0] for c in S.cuts] + [S.duration])
-        for c0, c1 in zip(cuts, cuts[1:]):
-            if c1 - c0 > 3.05:
-                msgs.append("shot %.1f-%.1fs is %.1fs long (max 3 s)" % (c0, c1, c1 - c0))
-        if i == 0:
-            ok, what = _hook_action(S)
-            if not ok:
-                msgs.append("HOOK: nothing big happens in the first second (%s): stage this premise's own action "
-                            "at w0 (a fall, crowd surge, crash, prop flying in, growing...)" % what)
+        try:
+            msgs = _check_beat(st, i, name, t0, t1, set_name, setinfo)
+        except Exception as e:  # noqa: BLE001 - keep checking the other beats, then report the crash
+            import traceback
+            crashed.append(i)
+            print("beat %2d %-14s %5.2f-%5.2f %-16s CRASH: %s: %s" % (i, name, t0, t1, set_name, type(e).__name__,
+                                                                    str(e)[:300]))
+            if len(crashed) == 1:
+                traceback.print_exc()             # the first traceback is enough (stderr stays short)
+            continue
         print("beat %2d %-14s %5.2f-%5.2f %-16s %s" % (i, name, t0, t1, set_name, "ok" if not msgs else ""))
         for m in msgs:
             print("    - " + m)
         bad += len(msgs)
+    if crashed:
+        # no "N problem(s)" line on purpose: callers treat a missing count as a crash (the plan can't render)
+        print("\nCRASHED on beat(s) %s (plus %d other issue(s)): fix those beats first" %
+              (", ".join(map(str, crashed)), bad))
+        sys.exit(1)
     print("\n%d problem(s)" % bad)
+
+
+def _check_beat(st, i, name, t0, t1, set_name, setinfo):
+    """Problems of one beat (list of messages)."""
+    S = st.build(i)
+    msgs = []
+    if set_name.replace("_night", "") not in setinfo.SETS and set_name not in setinfo.SETS:
+        msgs.append("unknown set %r: build it (render/setlib) first" % set_name)
+    for t, x, y, ov in S.collisions():
+        msgs.append("bodies overlap: %s + %s at %.2fs (%.2f studs)" % (x, y, t, ov))
+    import shot_check                     # camera + extras/creature checks (OLD_VIDEO_ISSUES.md 10-18)
+    msgs += shot_check.check(S)
+    cuts = sorted([c[0] for c in S.cuts] + [S.duration])
+    for c0, c1 in zip(cuts, cuts[1:]):
+        if c1 - c0 > 3.05:
+            msgs.append("shot %.1f-%.1fs is %.1fs long (max 3 s)" % (c0, c1, c1 - c0))
+    if i == 0:
+        ok, what = _hook_action(S)
+        if not ok:
+            msgs.append("HOOK: nothing big happens in the first second (%s): stage this premise's own action "
+                        "at w0 (a fall, crowd surge, crash, prop flying in, growing...)" % what)
+    return msgs
 
 
 def _render(a, extra):

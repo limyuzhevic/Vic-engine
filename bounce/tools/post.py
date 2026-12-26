@@ -16,6 +16,7 @@ import glob
 import math
 import os
 import subprocess
+import threading
 
 import cv2
 import numpy as np
@@ -55,8 +56,8 @@ def _setvar(f, var):
 
 
 def _font(style, cap_px):
-    """Font whose capital H is cap_px tall."""
-    key = (style, cap_px)
+    """Font whose capital H is cap_px tall. One font object per thread (FreeType faces are not thread-safe)."""
+    key = (style, cap_px, threading.get_ident())
     if key in _font_cache:
         return _font_cache[key]
     for path, var in STYLES[style]["fonts"]:
@@ -117,17 +118,50 @@ def _layout(img, text, style, baseline_px=None, scale=1.0):
     return out, out[-1][2] if out else y
 
 
+_shadow_cache = {}
+
+
+def _shadow(size, items):
+    """Blurred drop shadow of the caption text: (RGBA crop, (left, top)) in frame coordinates.
+    Drawn and blurred only inside a box around the text (with a wide margin, so the blur never reaches the box's
+    edge) instead of over the whole frame: same pixels, many times faster. Cached: a word stays on screen for
+    several frames with exactly the same layout."""
+    W, H = size
+    key = (size, tuple((ln, x, y, id(font), track, sw) for ln, x, y, font, track, sw in items))
+    hit = _shadow_cache.get(key)
+    if hit is not None:
+        return hit
+    rad = max(1.0, max(sw for *_, sw in items) * 1.1)
+    margin = int(math.ceil(6 * rad)) + 8
+    x0 = y0 = 10 ** 9
+    x1 = y1 = -10 ** 9
+    for ln, x, y, font, track, sw in items:
+        asc, desc = font.getmetrics()
+        _, width = _advances(font, ln, track)
+        x0, x1 = min(x0, x - 2 * sw - font.size), max(x1, x + width + 2 * sw + font.size)
+        y0, y1 = min(y0, y - asc - 2 * sw), max(y1, y + desc + 3 * sw)
+    left, top = max(0, int(math.floor(x0)) - margin), max(0, int(math.floor(y0)) - margin)
+    right, bottom = min(W, int(math.ceil(x1)) + margin), min(H, int(math.ceil(y1)) + margin)
+    if right <= left or bottom <= top:
+        left, top, right, bottom = 0, 0, W, H
+    sh = Image.new("RGBA", (right - left, bottom - top), (0, 0, 0, 0))
+    d = ImageDraw.Draw(sh)
+    for ln, x, y, font, track, sw in items:
+        xs, _ = _advances(font, ln, track)
+        for ch, cx in zip(ln, xs):
+            d.text((x + cx + sw * 0.5 - left, y + sw * 1.2 - top), ch, font=font, anchor="ls", fill=(0, 0, 0, 110),
+                   stroke_width=sw, stroke_fill=(0, 0, 0, 110))
+    hit = (sh.filter(ImageFilter.GaussianBlur(rad)), (left, top))
+    if len(_shadow_cache) > 256:
+        _shadow_cache.clear()
+    _shadow_cache[key] = hit
+    return hit
+
+
 def _render(img, items, color, shadow=True):
-    W, H = img.size
-    if shadow:
-        sh = Image.new("RGBA", img.size, (0, 0, 0, 0))
-        d = ImageDraw.Draw(sh)
-        for ln, x, y, font, track, sw in items:
-            xs, _ = _advances(font, ln, track)
-            for ch, cx in zip(ln, xs):
-                d.text((x + cx + sw * 0.5, y + sw * 1.2), ch, font=font, anchor="ls", fill=(0, 0, 0, 110),
-                       stroke_width=sw, stroke_fill=(0, 0, 0, 110))
-        img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(max(1.0, sw * 1.1))))
+    if shadow and items:
+        crop, dest = _shadow(img.size, items)
+        img.alpha_composite(crop, dest=dest)
     d = ImageDraw.Draw(img)
     for pass_ in ("stroke", "fill"):           # all strokes first so neighbouring letters' strokes never cover fills
         for ln, x, y, font, track, sw in items:
@@ -179,6 +213,21 @@ def _flash_alpha(effects, t):
     return (a if a >= 0.02 else 0.0), col
 
 
+def burn(img, t, caps, flashes, fps):
+    """Flash + captions for the frame at time t, drawn on a PIL image. Returns the (RGBA) image, or None when the
+    frame needs nothing (no caption on screen and no flash)."""
+    live = [c for c in caps if c[0] <= t + 1e-6 < c[1]]
+    fa, fcol = _flash_alpha(flashes, t)
+    if not live and fa <= 0:
+        return None
+    img = img.convert("RGBA")
+    if fa > 0:
+        img = Image.blend(img, Image.new("RGBA", img.size, fcol + (255,)), min(1.0, fa))
+    if live:
+        _draw_caps(img, live, t, fps)
+    return img
+
+
 def captions(fdir, data):
     """Burn flash effects and captions into the rendered frames (in place)."""
     caps = data.get("captions") or []
@@ -188,38 +237,68 @@ def captions(fdir, data):
     fps = data["fps"]
     for f in sorted(glob.glob(os.path.join(fdir, "*.png"))):
         t = (int(os.path.basename(f)[:-4]) - 1) / fps
-        live = [c for c in caps if c[0] <= t + 1e-6 < c[1]]
-        fa, fcol = _flash_alpha(flashes, t)
-        if not live and fa <= 0:
+        if not any(c[0] <= t + 1e-6 < c[1] for c in caps) and _flash_alpha(flashes, t)[0] <= 0:
             continue
-        img = Image.open(f).convert("RGBA")
-        if fa > 0:
-            img = Image.blend(img, Image.new("RGBA", img.size, fcol + (255,)), min(1.0, fa))
-        if live:
-            _draw_caps(img, live, t, fps)
-        img.convert("RGB").save(f)
+        img = burn(Image.open(f), t, caps, flashes, fps)
+        if img is not None:
+            img.convert("RGB").save(f)
+
+
+def finish_frames(pairs, fps, caps=(), flashes=(), grade_preset=None, tile_w=None, jobs=None, png_level=1):
+    """One pass per frame, for the whole story (story_render): read the rendered frame, colour grade it, burn its
+    caption/flash, write it, and (tile_w) make its contact-sheet tile. Same pixels as grade.grade_files ->
+    captions -> sheet one after the other, but each frame is read and written once instead of three times, and
+    frames are done in parallel. pairs: [(src_png, dst_png, frame_number)]. Returns {frame_number: tile}."""
+    from concurrent.futures import ThreadPoolExecutor
+    caps, flashes = list(caps or []), [e for e in (flashes or []) if e.get("kind") == "flash"]
+    P = None
+    if grade_preset and grade_preset != "none":
+        import grade as G
+        P = G.PRESETS[grade_preset]
+
+    def one(job):
+        src, dst, n = job
+        bgr = cv2.imread(src, cv2.IMREAD_COLOR)
+        if bgr is None:
+            raise RuntimeError("could not read frame %s" % src)
+        if P is not None:
+            out = G.grade(bgr[..., ::-1].astype(np.float32) / 255, P)
+            bgr = (out[..., ::-1] * 255 + 0.5).astype(np.uint8)
+        img = burn(Image.fromarray(np.ascontiguousarray(bgr[..., ::-1])), (n - 1) / fps, caps, flashes, fps)
+        if img is not None:
+            bgr = np.ascontiguousarray(np.asarray(img.convert("RGB"))[..., ::-1])
+        cv2.imwrite(dst, bgr, [cv2.IMWRITE_PNG_COMPRESSION, png_level])
+        return n, (_tile(bgr, n, fps, tile_w) if tile_w else None)
+
+    with ThreadPoolExecutor(jobs or max(1, min(8, os.cpu_count() or 1))) as ex:   # 8 caps memory on big machines
+        return dict(ex.map(one, pairs))
+
+
+def _tile(im, n, fps, w):
+    """Contact-sheet tile of frame n (BGR image): frame number + time bar over the frame shrunk to w px wide."""
+    h = int(im.shape[0] * w / im.shape[1])
+    im = cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA)
+    bar = np.zeros((14, w, 3), np.uint8)
+    cv2.putText(bar, "%d %.2fs" % (n, (n - 1) / fps), (2, 11), cv2.FONT_HERSHEY_PLAIN, 0.8, (80, 255, 255), 1)
+    return np.vstack([bar, im])
+
+
+def write_sheets(tiles, out, per, cols=6):
+    """tiles: list of tiles in frame order -> sheet_01.jpg, sheet_02.jpg ... (per tiles each) in out."""
+    for s in range(0, len(tiles), per):
+        chunk = list(tiles[s:s + per])
+        while len(chunk) % cols:
+            chunk.append(np.zeros_like(chunk[0]))
+        rows = [np.hstack(chunk[i:i + cols]) for i in range(0, len(chunk), cols)]
+        cv2.imwrite(os.path.join(out, "sheet_%02d.jpg" % (s // per + 1)), np.vstack(rows), [cv2.IMWRITE_JPEG_QUALITY, 85])
 
 
 def sheet(fdir, out, fps, per=None, cols=6, w=180):
     files = sorted(glob.glob(os.path.join(fdir, "*.png")))
     per = per or fps
-    for s in range(0, len(files), per):
-        chunk = files[s:s + per]
-        tiles = []
-        for f in chunk:
-            im = cv2.imread(f)
-            h = int(im.shape[0] * w / im.shape[1])
-            im = cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA)
-            n = int(os.path.basename(f)[:-4])
-            bar = np.zeros((14, w, 3), np.uint8)
-            cv2.putText(bar, "%d %.2fs" % (n, (n - 1) / fps), (2, 11), cv2.FONT_HERSHEY_PLAIN, 0.8, (80, 255, 255), 1)
-            tiles.append(np.vstack([bar, im]))
-        while len(tiles) % cols:
-            tiles.append(np.zeros_like(tiles[0]))
-        rows = [np.hstack(tiles[i:i + cols]) for i in range(0, len(tiles), cols)]
-        cv2.imwrite(os.path.join(out, "sheet_%02d.jpg" % (s // per + 1)), np.vstack(rows), [cv2.IMWRITE_JPEG_QUALITY, 85])
+    write_sheets([_tile(cv2.imread(f), int(os.path.basename(f)[:-4]), fps, w) for f in files], out, per, cols)
 
 
 def encode(fdir, mp4, fps):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(fps), "-i", os.path.join(fdir, "%04d.png"),
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-preset", "medium", mp4], check=True)
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16.5", "-preset", "faster", mp4], check=True)

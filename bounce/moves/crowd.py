@@ -17,12 +17,11 @@ import act as A
 import sit as SI
 
 EXTRAS = ["ben", "zoe", "theo", "nora", "kai", "lily", "milo", "ivy", "dex", "teacher", "principal", "mayor", "jax"]
-_count = {}
-
-
 def _name(S):
-    k = _count.get(id(S), 0)
-    _count[id(S)] = k + 1
+    # counted on the scene itself: a module-level count keyed by id(S) carried on into a new scene that happened to
+    # reuse a freed scene's id, so extras were named x2, x3... at random
+    k = getattr(S, "_extras_count", 0)
+    S._extras_count = k + 1
     return "x%d" % k
 
 

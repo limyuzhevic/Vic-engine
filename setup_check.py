@@ -24,6 +24,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 import zipfile
 
@@ -225,18 +226,24 @@ def fetch_assets():
     """Download assets.zip from the GitHub release, check its SHA-256, unpack it."""
     print("  downloading the assets from the release (%s) ..." % ASSETS_ZIP_URL)
     tmp = os.path.join(tempfile.gettempdir(), "vic-story-assets.zip")
-    try:
-        with urllib.request.urlopen(ASSETS_ZIP_URL, timeout=600) as r, open(tmp, "wb") as f:
-            while True:
-                chunk = r.read(1024 * 1024)
-                if not chunk:
-                    break
-                f.write(chunk)
-    except Exception as e:  # noqa: BLE001 - network errors, 404 if the release is not up yet
-        print("  could not download the assets (%s)" % e)
-        print("  The release may not be published yet: upload assets.zip to the")
-        print("  GitHub release %s, then run this check again." % ASSETS_TAG)
-        return False
+    for attempt in range(3):                              # a dropped connection gets two more tries
+        try:
+            with urllib.request.urlopen(ASSETS_ZIP_URL, timeout=600) as r, open(tmp, "wb") as f:
+                while True:
+                    chunk = r.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+            break
+        except Exception as e:  # noqa: BLE001 - network errors, 404 if the release is not up yet
+            if attempt < 2 and "404" not in str(e):
+                print("  download interrupted (%s), trying again..." % e)
+                time.sleep(3 * (attempt + 1))
+                continue
+            print("  could not download the assets (%s)" % e)
+            print("  The release may not be published yet: upload assets.zip to the")
+            print("  GitHub release %s, then run this check again." % ASSETS_TAG)
+            return False
     print("  downloaded %.1f MB, checking SHA-256 ..." % (os.path.getsize(tmp) / 1048576))
     h = hashlib.sha256()
     with open(tmp, "rb") as f:

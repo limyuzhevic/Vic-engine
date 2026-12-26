@@ -13,7 +13,6 @@ import glob
 import importlib.util
 import json
 import os
-import shutil
 import subprocess
 import sys
 
@@ -70,22 +69,32 @@ if not args.only_post:
     if not all(results):
         sys.exit(1)
 
-# ------------------------------------------------------------------ 2. join frames
+# ------------------------------------------------------------------ 2. join frames (+ grade, captions, sheet)
 fdir = os.path.join(clip, "frames")
 os.makedirs(fdir, exist_ok=True)
+for f in ("out.mp4", "silent.mp4"):            # never leave an old video behind if this run stops early
+    if os.path.exists(os.path.join(clip, f)):
+        os.remove(os.path.join(clip, f))
 for f in glob.glob(os.path.join(fdir, "*.png")):
     os.remove(f)
 import foley  # noqa: E402
-sfx, pairs, amb = [], [], []
+sfx, amb, src_of = [], [], {}
 prev_set = None
+total = 0
 for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
     f0, f1 = story.frames_of(t0, t1)
+    total = max(total, f1)
     src = sorted(glob.glob(os.path.join(clip, "segs", str(i), "frames", "*.png")))
     if len(src) != f1 - f0:
         print("segment %d has %d frames, expected %d" % (i, len(src), f1 - f0))
-    for k, s in enumerate(src[: f1 - f0]):
-        pairs.append((s, os.path.join(fdir, "%04d.png" % (f0 + k + 1))))
-    bake = json.load(open(os.path.join(clip, "segs", str(i), "bake.json")))
+    for k, s_ in enumerate(src[: f1 - f0]):
+        src_of[f0 + k + 1] = s_
+    bp = os.path.join(clip, "segs", str(i), "bake.json")
+    if not os.path.exists(bp):
+        print("segment %d has no bake.json (its render failed?): no sound effects from it" % i)
+        prev_set = set_name
+        continue
+    bake = json.load(open(bp))
     base = f0 / FPS
     fx, bed = foley.segment(bake, base, set_name, prev_set)
     sfx += fx
@@ -95,17 +104,28 @@ for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
     for e in bake.get("effects", []):
         if e["kind"] == "sfx":
             sfx.append([round(base + e["t"], 3), e["name"], e.get("gain", 1.0), e.get("dur")])
-if args.grade != "none":
-    import grade
-    grade.grade_files(pairs, args.grade)
-else:
-    for s, d in pairs:
-        shutil.copyfile(s, d)
+if not src_of:
+    sys.exit("no rendered frames in %s/segs: render the segments first" % clip)
+# A frame a segment did not deliver would end the video right there (ffmpeg stops at the first missing number):
+# hold the nearest earlier frame instead (or the next one at the very start) and say so.
+missing = [n for n in range(1, total + 1) if n not in src_of]
+if len(missing) > 0.2 * total:
+    # most of a story missing is a broken render, not a hiccup: stop rather than make a video of frozen frames
+    sys.exit("%d of %d frames were never rendered (failed segments?): not making out.mp4" % (len(missing), total))
+if missing:
+    have = sorted(src_of)
+    import bisect
+    for n in missing:
+        j = bisect.bisect_left(have, n)
+        src_of[n] = src_of[have[j - 1]] if j > 0 else src_of[have[j]]
+    print("WARNING: %d frame(s) missing (%s...): held the nearest frame so the video keeps its full length"
+          % (len(missing), ", ".join(map(str, missing[:8]))))
+pairs = [(src_of[n], os.path.join(fdir, "%04d.png" % n), n) for n in range(1, total + 1)]
 sfx.sort(key=lambda e: e[0])
 json.dump(sfx, open(os.path.join(clip, "sfx.json"), "w"))
 json.dump(amb, open(os.path.join(clip, "amb.json"), "w"))
 
-# ------------------------------------------------------------------ 3. word captions (one word at a time, lowercase)
+# word captions (one word at a time, lowercase)
 tm = json.load(open(os.path.join(clip, "timings.json")))
 words, times = tm["words"], tm["times"]
 cp = os.path.join(clip, "captions.json")       # a dub (tools/dub.py): staging keeps the source words, captions
@@ -119,13 +139,20 @@ for k, w in enumerate(words):
     text = w.strip('".,!?;:¿¡').lower()
     if text:
         caps.append([t0, t1, text, "word"])
-data = dict(fps=FPS, captions=caps, effects=[])
-post.captions(fdir, data)
+
+# the sound mix needs only sfx.json + the voice: it runs while the frames are being finished
+mixer = subprocess.Popen([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % tm["duration"]],
+                         cwd=clip, env=dict(os.environ, MUSIC_DB=args.music_db))
+
+# 3. one pass per frame: grade -> caption -> frames/NNNN.png + contact-sheet tile
+tiles = post.finish_frames(pairs, FPS, caps=caps, grade_preset=args.grade, tile_w=120)
+for f in glob.glob(os.path.join(clip, "sheet_*.jpg")):
+    os.remove(f)
+post.write_sheets([tiles[n] for n in sorted(tiles)], clip, FPS * 3, cols=8)
 
 # ------------------------------------------------------------------ 4. audio + encode
-subprocess.run([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % tm["duration"]], cwd=clip,
-               check=True, env=dict(os.environ, MUSIC_DB=args.music_db))
-post.sheet(fdir, clip, FPS, per=FPS * 3, cols=8, w=120)
+if mixer.wait() != 0:
+    sys.exit("the sound mix failed (audio_tools/mix.py)")
 silent = os.path.join(clip, "silent.mp4")
 post.encode(fdir, silent, FPS)
 out = os.path.join(clip, "out.mp4")
