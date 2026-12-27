@@ -1,0 +1,241 @@
+{
+ "cast": {
+  "leo": "red",
+  "mia": "mia",
+  "teacher": "teacher"
+ },
+ "needs": [
+  {
+   "name": "trophy",
+   "query": "gold trophy",
+   "height": 4
+  }
+ ],
+ "lines": [
+  {
+   "arc": "start",
+   "text": "In this town, every single time you sneeze, you fall right over.",
+   "set": "park",
+   "place": {
+    "leo": [
+     -2,
+     1,
+     30
+    ],
+    "mia": [
+     4,
+     1,
+     -30
+    ]
+   },
+   "events": [
+    "Leo sneezes and falls over"
+   ],
+   "beats": [
+    {
+     "event": 0,
+     "covers": "In this",
+     "who": "leo",
+     "do": "run",
+     "to": [
+      1,
+      1
+     ],
+     "camera": "medium"
+    },
+    {
+     "event": 0,
+     "covers": "fall right over",
+     "who": "leo",
+     "do": "fall",
+     "camera": "wide"
+    }
+   ]
+  },
+  {
+   "arc": "problem",
+   "text": "Leo sneezed in class and knocked the teacher down onto the floor.",
+   "set": "school_hall",
+   "place": {
+    "leo": [
+     -3,
+     0.5,
+     30
+    ],
+    "teacher": [
+     3,
+     0.5,
+     -30
+    ]
+   },
+   "events": [
+    "Leo sneezes",
+    "the teacher falls down"
+   ],
+   "beats": [
+    {
+     "event": 0,
+     "covers": "sneezed",
+     "who": "leo",
+     "do": "shock",
+     "camera": "close"
+    },
+    {
+     "event": 1,
+     "covers": "knocked the teacher down",
+     "who": "teacher",
+     "do": "fall_back",
+     "camera": "wide"
+    }
+   ]
+  },
+  {
+   "arc": "problem",
+   "text": "Then a giant golden trophy fell from the sky next to him.",
+   "set": "park",
+   "place": {
+    "leo": [
+     -3,
+     1,
+     20
+    ]
+   },
+   "events": [
+    "a trophy falls from the sky"
+   ],
+   "beats": [
+    {
+     "event": 0,
+     "covers": "trophy fell",
+     "prop": "trophy",
+     "anim": "drop",
+     "pos": [
+      4,
+      -2
+     ],
+     "camera": "wide"
+    },
+    {
+     "event": 0,
+     "covers": "sky",
+     "who": "leo",
+     "do": "shock"
+    }
+   ]
+  },
+  {
+   "arc": "loophole",
+   "text": "But the rule only says sneeze, it never says anything about sniff.",
+   "set": "park",
+   "place": {
+    "leo": [
+     -2,
+     1,
+     20
+    ]
+   },
+   "events": [
+    "Leo realises the rule says sneeze, not sniff"
+   ],
+   "beats": [
+    {
+     "event": 0,
+     "covers": "sneeze",
+     "do": "sign",
+     "text": "SNIFF ≠ SNEEZE",
+     "over": "leo",
+     "camera": "medium"
+    },
+    {
+     "event": 0,
+     "covers": "never",
+     "who": "leo",
+     "do": "pose",
+     "pose": "think"
+    }
+   ]
+  },
+  {
+   "arc": "solution",
+   "text": "So Leo sniffed super hard instead and walked right past Mia.",
+   "set": "park",
+   "place": {
+    "leo": [
+     -5,
+     1,
+     30
+    ],
+    "mia": [
+     4,
+     0,
+     -30
+    ]
+   },
+   "events": [
+    "Leo sniffs",
+    "Leo walks past Mia"
+   ],
+   "beats": [
+    {
+     "event": 0,
+     "covers": "sniffed",
+     "who": "leo",
+     "do": "nod",
+     "camera": "close"
+    },
+    {
+     "event": 1,
+     "covers": "walked",
+     "who": "leo",
+     "do": "walk",
+     "to": [
+      7,
+      2
+     ],
+     "camera": "medium"
+    }
+   ]
+  },
+  {
+   "arc": "ending",
+   "text": "Now everyone sniffs all day and nobody falls at recess anymore.",
+   "set": "playground",
+   "look": "day",
+   "place": {
+    "leo": [
+     -3,
+     1,
+     30
+    ],
+    "mia": [
+     3,
+     1,
+     -30
+    ]
+   },
+   "events": [
+    "everyone is happy at recess"
+   ],
+   "beats": [
+    {
+     "event": 0,
+     "covers": "everyone sniffs",
+     "who": "leo",
+     "do": "high_five",
+     "to": "mia",
+     "camera": "medium"
+    },
+    {
+     "event": 0,
+     "covers": "recess",
+     "who": "mia",
+     "do": "face",
+     "face": "happy"
+    }
+   ],
+   "not_shown": {
+    "falls": "negated: nobody falls"
+   }
+  }
+ ]
+}

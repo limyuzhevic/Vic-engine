@@ -9,6 +9,7 @@ Runs between the story/script agent and the render, headless (Kaggle T4 / Saturn
     python sets_agent.py <clip> --fetch-only              render box: just download + convert the models plan.json names
     python sets_agent.py <clip> --need '[{"name":"snowman","query":"snowman","height":6,"uses":[{"beat":0,"pos":[4,-2]}]}]'
                                                           skip the AI and fetch exactly this (tests / manual use)
+    python sets_agent.py <clip> --need @<clip>/sets_need.json   exactly what the shot plan asks for (shot_plan.py)
 
 What it does
  1. Groq (openai/gpt-oss-120b -> qwen/qwen3.8-27b -> openai/gpt-oss-20b) reads the plan and the engine's inventory
@@ -384,6 +385,8 @@ def usable(meta):
         return "every mesh failed to download"
     if s.get("unions", 0) > 0.6 * geo and s.get("unions", 0) > 3:
         return "mostly unions (would render as boxes)"
+    if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in sz):
+        return "size is not a number %s" % sz                   # NaN bounds (broken mesh): never place it
     if max(sz) > 400 or max(sz) < 0.2:
         return "odd size %s" % [round(v, 1) for v in sz]
     return None
@@ -632,6 +635,9 @@ def place(plan, item, aid, meta):
             if u.get(kk) is not None:
                 pr[kk] = _fmt(*_clamp_word(u[kk], nwords))
         path = compile_anim([x, y, yaw, 0.0, 0.0, scale], u.get("anim"), nwords)
+        an = [a.get("type") for a in (u.get("anim") or []) if isinstance(a, dict) and a.get("type")]
+        if an:
+            pr["anims"] = an                                             # picture check: "it fell" = a drop
         if path:
             for kp in path:                                              # clamp moves inside the set too
                 kp[1], kp[2] = place_pos({"set": b.get("set"), "place": {}}, [kp[1], kp[2]], height, width)
@@ -1005,7 +1011,9 @@ def main():
     if a.fetch_only:
         fetch_only(p)
         return
-    need = json.loads(a.need) if a.need else None
+    need = None
+    if a.need:                                       # '[...]' or '@file.json' (the shot plan's sets_need.json)
+        need = json.load(open(a.need[1:])) if a.need.startswith("@") else json.loads(a.need)
     run(p, a.out, a.dry_run, need)
 
 

@@ -49,6 +49,19 @@ python customization.py list/new/validate/build      AI-made creatures/sets/anim
 python customization.py import-roblox <id>|--from-user <name>|--place <id>   pull Roblox catalog/avatar/place via Open Cloud key (keys.env) into customization/imported/
 python sets_agent.py bounce/clips/<name> [--dry-run|--fetch-only]   sets agent: AI finds props/sets the story needs but the engine lacks, fetches free Creator Store models (Open Cloud key), converts + places + animates them in plan.json
 python sets_library.py list [query] | get <id> | seed <id>[:name[:creator[:tags]]]   sets library: every model the sets agent used, reused before any store search
+python shot_plan.py caps|check|compile|fit|verify|gate|frames ...   shot plan: every narrated event tied to an on-screen beat
+                                                     (capabilities.json = what the engine can do, read from its code)
+python shot_plan.py check --strict <shot.json>       hard gate: exits non-zero while any narrated event is unshown,
+                                                     opposite, or uses a set/verb/prop the engine can't do
+python shot_plan.py compile --strict <shot.json> bounce/clips/<name>   refuses to write a renderable plan while
+                                                     problems remain (stale plan/gate quarantined as *.blocked)
+python shot_plan.py verify --strict --write-gate <shot.json> bounce/clips/<name>
+                                                     after the sets agent + camera fit: writes the hash-bound
+                                                     gate.json only when check+verify are clean. A shot-plan
+                                                     clip will not render without a passing gate whose hashes
+                                                     match the exact plan/shot (make_video/story_render enforce
+                                                     it; --require-gate / VIC_REQUIRE_SHOT_GATE=1 requires a
+                                                     gate for every clip). Without --strict it is advisory only.
 python tests/run_all.py                              every offline test (no Blender/network/keys); run it after changing the engine
 ```
 
