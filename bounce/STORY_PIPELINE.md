@@ -393,6 +393,28 @@ Steps, in order:
 The raw segment frames stay in `segs/` without grading or captions, so the look and the captions can change without
 re-rendering.
 
+### Optional OpenCL colour grade
+
+The NumPy grade stays the default and the reference. On a computer with a working OpenCL driver, colour grading can
+run its float image maths on the GPU while PNG decode/encode and caption burn-in stay on the CPU. It applies to every
+preset, including `vic`, inside the one-pass `post.finish_frames` post step:
+
+```
+python make_video.py post <name> --grade-backend auto       # use OpenCL when available, otherwise CPU
+python make_video.py final <name> --grade-backend auto
+python bounce/tools/grade.py <src_dir> <dst_dir> --preset vic --backend opencl --jobs 6
+```
+
+`cpu` is the default. `auto` tries OpenCL and falls back to the CPU path if OpenCL is unavailable or a GPU operation
+fails. `opencl` requires the GPU path and reports an error instead of falling back. The GPU path uses OpenCV UMat
+(OpenCL), not CUDA, so it is not specific to one graphics-card maker; CPU fallback means a missing OpenCL driver
+never breaks rendering. Output matches the CPU reference to within a one-level (0-255) rounding difference.
+
+Speedup depends a lot on the GPU and CPU: upstream measured the grade stage at 108.0 s vs 355.4 s for 2081 full-HD
+frames on an AMD RX 6600 XT (3.29x, six threads), while an NVIDIA RTX 4060 Ti test saw only about 1.15x. Grading is
+only one slice of the whole render, and cloud GPU boxes (for example Kaggle) may not expose an OpenCL driver at all,
+in which case `auto` quietly uses the CPU. Keep `cpu` unless `auto` is measurably faster on your machine.
+
 ## 5. Check before delivering
 
 **The picture shows what the line says (rule 2026-11-19).** Every object, place and action a line names is on

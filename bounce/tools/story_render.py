@@ -34,6 +34,8 @@ ap.add_argument("--only-post", action="store_true")
 ap.add_argument("--ambience", action="store_true", help="add per-set ambience beds (off by default: user 2026-11-18)")
 ap.add_argument("--jobs", type=int, default=1, help="segments rendered at the same time (Vic: 1 — parallel Blender jobs OOM on 6 GB machines)")
 ap.add_argument("--grade", default="vic", help="colour grade preset from grade.py, or none")
+ap.add_argument("--grade-backend", choices=["cpu", "auto", "opencl"], default="cpu",
+                help="colour grade on cpu (default), auto (OpenCL with CPU fallback), or opencl")
 ap.add_argument("--music-db", default="21", help="music bed level under the voice, dB")
 args = ap.parse_args()
 clip = os.path.abspath(args.clip)
@@ -145,7 +147,8 @@ mixer = subprocess.Popen([sys.executable, os.path.join(ROOT, "audio_tools", "mix
                          cwd=clip, env=dict(os.environ, MUSIC_DB=args.music_db))
 
 # 3. one pass per frame: grade -> caption -> frames/NNNN.png + contact-sheet tile
-tiles = post.finish_frames(pairs, FPS, caps=caps, grade_preset=args.grade, tile_w=120)
+tiles = post.finish_frames(pairs, FPS, caps=caps, grade_preset=args.grade, tile_w=120,
+                           grade_backend=args.grade_backend)
 for f in glob.glob(os.path.join(clip, "sheet_*.jpg")):
     os.remove(f)
 post.write_sheets([tiles[n] for n in sorted(tiles)], clip, FPS * 3, cols=8)
