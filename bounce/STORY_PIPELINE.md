@@ -380,6 +380,32 @@ python bounce/tools/story_render.py bounce/clips/<name> --res 1080x1920 --sample
 python bounce/tools/story_render.py bounce/clips/<name> --only-post        # re-grade / re-caption / re-mix only
 ```
 
+### Shot-plan hard gate (nothing renders until narration and shots match)
+
+For director-planned videos the sequence is:
+
+```
+python shot_plan.py check --strict <shot.json>                          # every narrated event shown, no opposite staging
+python shot_plan.py compile --strict <shot.json> bounce/clips/<name>    # refuses + quarantines stale plan/gate on problems
+python sets_agent.py bounce/clips/<name> --need @bounce/clips/<name>/sets_need.json
+python shot_plan.py fit --strict bounce/clips/<name>                    # camera leftovers are blocking
+python shot_plan.py verify --strict --write-gate <shot.json> bounce/clips/<name>
+python make_video.py preview <name> --require-gate                      # or final; gate enforced either way for shot plans
+```
+
+`compile --strict` writes `plan.json`, `sets_need.json`, `shot.json` and a `gate.json` whose
+hashes bind the exact shot/plan/capabilities/sets-report/narration. While a sets-agent prop is
+still missing the gate records `passed: false`; `verify --strict --write-gate` (after the sets
+agent placed its props and camera fit ran, both of which legitimately change `plan.json`)
+re-issues a passing gate only when check + verify are clean. Editing the plan, shot or
+narration after approval breaks the hash and `make_video.py` / `story_render.py` refuse to
+render (exit codes: 2 = blocking problems, 3 = invalid input, 4 = gate/hash mismatch;
+`python shot_plan.py gate --require bounce/clips/<name>` re-verifies). Problems carry an
+`owner` (`writer` | `director` | `sets`) so fixes bounce back to the responsible agent.
+Legacy clips with no `shot.json`/`gate.json`/shot-plan plan render as before, unless
+`--require-gate` is passed or `VIC_REQUIRE_SHOT_GATE=1` is set (published pipeline).
+Non-strict `check`/`verify`/`compile` are advisory only and never authorize a render.
+
 Steps, in order:
 
 1. Render the segments in parallel.

@@ -20,7 +20,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 B = os.path.dirname(HERE)
 ROOT = os.path.dirname(B)
 sys.path.insert(0, HERE)
-import post  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("clip")
@@ -35,8 +34,28 @@ ap.add_argument("--ambience", action="store_true", help="add per-set ambience be
 ap.add_argument("--jobs", type=int, default=1, help="segments rendered at the same time (Vic: 1 — parallel Blender jobs OOM on 6 GB machines)")
 ap.add_argument("--grade", default="vic", help="colour grade preset from grade.py, or none")
 ap.add_argument("--music-db", default="21", help="music bed level under the voice, dB")
+ap.add_argument("--require-gate", nargs="?", const="gate.json", default=None, metavar="GATE_JSON",
+                help="refuse to render without a passing hash-bound shot-plan gate "
+                     "(default <clip>/gate.json). Shot-plan clips are gated even without this; "
+                     "VIC_REQUIRE_SHOT_GATE=1 requires it for every clip")
 args = ap.parse_args()
 clip = os.path.abspath(args.clip)
+
+# Hard shot-plan gate, before story.py is even loaded: nothing renders until every narration
+# line maps to a showable shot and gate.json hashes match the exact plan/shot being rendered.
+# Legacy clips with no shot.json/gate.json/shot-plan plan pass unchanged unless a gate is required.
+sys.path.insert(0, ROOT)
+import shot_plan  # noqa: E402
+_gate_problems = shot_plan.render_gate_problems(
+    clip, require=args.require_gate is not None,
+    gate_path=args.require_gate if isinstance(args.require_gate, str) else None)
+if _gate_problems:
+    for _p in _gate_problems:
+        print("GATE: %s" % _p["msg"])
+    sys.exit("shot-plan gate blocked the render: fix the problems above, then re-run "
+             "python shot_plan.py compile --strict / verify --strict --write-gate")
+
+import post  # noqa: E402  (after the gate: a blocked render needs no render dependencies)
 
 spec = importlib.util.spec_from_file_location("story", os.path.join(clip, "story.py"))
 story = importlib.util.module_from_spec(spec)
