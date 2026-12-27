@@ -310,8 +310,27 @@ def _check_beat(st, i, name, t0, t1, set_name, setinfo):
     return msgs
 
 
+def enforce_gate(d, require=False, gate=None):
+    """Hard shot-plan gate: a shot-plan clip renders only with a passing hash-bound gate.json
+    (see shot_plan.py). Legacy clips with no shot.json/gate.json/shot-plan plan are unchanged
+    unless a gate is required (--require-gate or VIC_REQUIRE_SHOT_GATE=1)."""
+    sys.path.insert(0, ROOT)
+    import shot_plan
+    problems = shot_plan.render_gate_problems(d, require=require, gate_path=gate)
+    if problems:
+        for p in problems:
+            print("GATE: %s" % p["msg"])
+        sys.exit("shot-plan gate blocked the render: nothing renders until every narration line "
+                 "maps to a showable shot (fix the problems above, then re-run "
+                 "python shot_plan.py compile --strict / verify --strict --write-gate)")
+
+
 def _render(a, extra):
     d = clip_dir(a.name)
+    require = getattr(a, "require_gate", None)
+    enforce_gate(d, require=require is not None, gate=require if isinstance(require, str) else None)
+    if require is not None:
+        extra = extra + ["--require-gate"] + ([require] if isinstance(require, str) else [])
     if getattr(a, "renderer", None):
         extra = extra + ["--renderer", a.renderer]
     subprocess.run([sys.executable, os.path.join(B, "tools", "story_render.py"), d] + extra, check=True)
@@ -367,6 +386,10 @@ def main():
     ap.add_argument("--renderer", default=None,
                     help="auto (default: Cycles on a GPU if one is found, else Eevee) | eevee | cycles | cycles-gpu")
     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
+    ap.add_argument("--require-gate", nargs="?", const="gate.json", default=None, metavar="GATE_JSON",
+                    help="preview/final/post: refuse to render without a passing hash-bound shot-plan "
+                         "gate (default <clip>/gate.json). Shot-plan clips are gated even without this; "
+                         "VIC_REQUIRE_SHOT_GATE=1 requires it for every clip")
     ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
     a = ap.parse_args()
     if a.cmd == "cast":

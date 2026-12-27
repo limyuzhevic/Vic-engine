@@ -7,14 +7,28 @@ no matching beat, any beat the engine can't do and any prop the sets agent could
 plan compiled for the render. The render follows the beats, so the visuals land on the words that narrate them.
 
     python shot_plan.py caps [--out capabilities.json]     what the engine can really do (read from its own code)
-    python shot_plan.py check <shot.json> [--report <sets_report.json>]   problems as JSON (empty list = passes)
-    python shot_plan.py compile <shot.json> <clip> [--fit]  -> <clip>/plan.json + <clip>/sets_need.json
+    python shot_plan.py check <shot.json> [--report <sets_report.json>] [--strict]
+                                                             problems as JSON (empty list = passes);
+                                                             --strict exits 2 when problems remain
+    python shot_plan.py compile <shot.json> <clip> [--fit] [--strict] [--report <sets_report.json>]
+                                                             -> <clip>/plan.json + <clip>/sets_need.json
                                                              (--fit: run make_video check and fall back to the
-                                                              automatic camera on beats whose planned shots fail)
-    python shot_plan.py fit <clip>                         camera fit only (after the sets agent placed its props)
-    python shot_plan.py verify <shot.json> <clip>           after the sets agent: beats whose prop could not be
-                                                             fetched -> problems (<clip>/shot_verify.json)
+                                                              automatic camera on beats whose planned shots fail;
+                                                              --strict refuses to compile/write a renderable
+                                                              plan when problems remain, and on success also
+                                                              writes <clip>/shot.json + hash-bound <clip>/gate.json)
+    python shot_plan.py fit <clip> [--strict]              camera fit only (after the sets agent placed its props);
+                                                             --strict exits 2 if camera problems are left over
+    python shot_plan.py verify <shot.json> <clip> [--strict] after the sets agent: beats whose prop could not be
+                                                             fetched -> problems (<clip>/shot_verify.json);
+                                                             --strict exits 2 when problems remain
+    python shot_plan.py gate <clip> [--shot <shot.json>] [--gate <gate.json>] [--require]
+                                                             re-verify gate.json hashes + shot problems;
+                                                             exit 4 on a hash mismatch / stale gate
     python shot_plan.py frames <shot.json> <clip> <mp4> <outdir> [--n 5]   keyframes at planned beats (vision check)
+
+Exit codes: 0 = pass, 2 = blocking shot-plan problems, 3 = invalid input, 4 = gate/hash mismatch.
+Without --strict, check/verify/compile are ADVISORY ONLY and must not be used to authorize a render.
 
 SHOT PLAN (the director writes it; one entry in "lines" per narration sentence, same order as the script)
 {"cast": {"leo": "red", "mia": "mia"},
@@ -35,7 +49,9 @@ line this beat shows (its first word is where the action lands), "camera" = wide
 camera frames (default: the beat's actor).
 """
 import argparse
+import datetime
 import glob
+import hashlib
 import json
 import math
 import os
@@ -79,6 +95,37 @@ SIGN_OK = re.compile(r"\b(say|says|said|rule|rules|sign|read|reads|call|called|n
 BANNED_NEEDS = re.compile(r"\b(gun|guns|rifle|pistol|sword|knife|knives|bomb|weapon|grenade|dog|cat|horse|cow|pig|"
                           r"bird|fish|shark|lion|tiger|bear|dinosaur|dragon|person|people|man|woman|kid|baby|water|"
                           r"pool|lake|ocean|river|fire|flame|flames|explosion|smoke)\b", re.I)
+
+EXIT_OK, EXIT_BLOCKING, EXIT_INVALID, EXIT_GATE = 0, 2, 3, 4
+GATE_SCHEMA = "vic.gate/1"
+# Beat verb -> narration/event words that mean the OPPOSITE action. A beat that stages the
+# opposite of what the line says is blocking (owner: director), never a silent substitution.
+OPPOSITE_WORDS = {
+    "show": {"hide", "hides", "hidden", "hiding", "vanish", "vanishes", "disappear", "disappears", "gone"},
+    "hide": {"show", "shows", "appear", "appears", "reappear", "reappears", "visible"},
+    "vanish": {"show", "shows", "appear", "appears", "reappear", "reappears"},
+    "stand": {"sit", "sits", "sitting", "sat", "lie", "lies", "lying", "sleep", "sleeps", "asleep"},
+    "sit": {"stand", "stands", "standing", "stood"},
+    "lie": {"stand", "stands", "standing", "stood"},
+    "sleep": {"wake", "wakes", "woke", "awake", "stand", "stands"},
+    "get_up": {"fall", "falls", "fell", "falling", "knocked", "trip", "trips", "slip", "slips"},
+    "fall": {"stand", "stands", "standing", "stood", "get_up", "gets_up"},
+    "fall_back": {"stand", "stands", "standing", "stood", "get_up", "gets_up"},
+    "fly": {"land", "lands", "landed"},
+    "land": {"fly", "flies", "flying", "hover", "hovers"},
+    "sink": {"rise", "rises", "rose", "pop", "pops"},
+    "pop": {"sink", "sinks", "sank"},
+}
+_KIND_CODES = {
+    "arc": "ARC_BREAK", "empty": "EMPTY_SHOT_PLAN", "text": "LINE_TEXT", "set": "UNKNOWN_SET",
+    "unshown": "UNSHOWN_EVENT", "events": "UNSHOWN_EVENT", "covers": "TIMING_ANCHOR_MISSING",
+    "prop": "UNKNOWN_PROP", "prop_unavailable": "SETS_SKIPPED_PROP", "anim": "UNKNOWN_PROP_ANIM",
+    "who": "CAST_MISSING", "cast": "CAST_MISSING", "action": "UNKNOWN_VERB", "arg": "ACTION_INCOMPLETE",
+    "camera": "CAMERA_SUBJECT_NOT_VISIBLE", "sign_only": "UNSHOWN_EVENT", "hook": "HOOK_NO_MOTION",
+    "loophole": "ARC_BREAK", "picture": "UNCOVERED_PICTURE_WORD", "compile": "COMPILE_FAILED",
+    "length": "LINE_LENGTH", "needs": "NEEDS_OVER_LIMIT", "opposite": "OPPOSITE_ACTION",
+    "gate": "GATE_FAILED", "gate_missing": "GATE_MISSING", "gate_hash": "GATE_HASH_MISMATCH",
+}
 
 
 def _words(text):
@@ -130,6 +177,79 @@ def caps():
         "sets_agent": {"max_items": 3, "never": "weapons, people, animals, water, fire, explosions",
                        "anims": [a for a in anims if a not in ("appear", "vanish")]},
     }
+
+
+def load_capabilities():
+    """The committed capabilities.json is the inventory the director planned against (and the one
+    gate.json hashes). Prefer it over regenerating from code, so a fresh clone without fetched
+    face/sfx assets still checks against the same inventory. `caps` regenerates it."""
+    p = os.path.join(ROOT, "capabilities.json")
+    if os.path.exists(p):
+        try:
+            cp = json.load(open(p, encoding="utf8"))
+            if isinstance(cp, dict) and cp.get("verbs") and cp.get("sets"):
+                return cp
+        except Exception:  # noqa: BLE001 - fall back to reading the code
+            pass
+    return caps()
+
+
+# ------------------------------------------------------------------ gate hashing / IO helpers
+def _sha256_bytes(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def _sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _canonical_json(obj):
+    return json.dumps(obj, indent=1, sort_keys=True) + "\n"
+
+
+def _narration_text(shot):
+    return "\n".join(str(L.get("text", "")) for L in lines_of(shot))
+
+
+def _write_json_atomic(path, obj):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf8") as f:
+        f.write(_canonical_json(obj))
+    os.replace(tmp, path)
+
+
+def _quarantine(clip, names=("plan.json", "gate.json")):
+    """Move a stale renderable plan/gate aside so a failed strict compile cannot be rendered
+    by mistake. The blocked copies stay for debugging; they are not named plan.json/gate.json."""
+    moved = []
+    for name in names:
+        src = os.path.join(clip, name)
+        if os.path.exists(src):
+            dst = os.path.join(clip, name + ".blocked")
+            os.replace(src, dst)
+            moved.append(dst)
+    return moved
+
+
+def _problem(line, beat, kind, owner, msg):
+    p = {"line": line, "beat": beat, "kind": kind, "owner": owner, "msg": msg,
+         "code": _KIND_CODES.get(kind, kind.upper()), "severity": "blocking", "blocking": True}
+    p["fingerprint"] = "sha256:" + _sha256_bytes(
+        json.dumps([p["code"], line, beat, msg], sort_keys=True).encode("utf8"))
+    return p
+
+
+def _repo_commit():
+    try:
+        r = subprocess.run(["git", "-C", ROOT, "rev-parse", "HEAD"],
+                           capture_output=True, text=True, timeout=5)
+        return r.stdout.strip() or None
+    except Exception:  # noqa: BLE001
+        return None
 
 
 # ------------------------------------------------------------------ helpers
@@ -187,12 +307,13 @@ def beat_prop(sb):
 
 # ------------------------------------------------------------------ the checker (rules only; the LLM checker adds judgement)
 def check(shot, cp=None, unavailable=()):
-    """-> list of problems {"line", "beat", "kind", "owner": writer|director|sets, "msg"}. Empty = passes."""
-    cp = cp or caps()
+    """-> list of blocking problems {"line", "beat", "kind", "code", "severity", "owner", "msg"}.
+    Empty = passes. Owner is writer|director|sets: fixes bounce back to that agent."""
+    cp = cp or load_capabilities()
     P = []
 
     def add(li, bi, kind, owner, msg):
-        P.append({"line": li, "beat": bi, "kind": kind, "owner": owner, "msg": msg})
+        P.append(_problem(li, bi, kind, owner, msg))
 
     cast = shot.get("cast") or {}
     if not isinstance(cast, dict):
@@ -274,6 +395,35 @@ def check(shot, cp=None, unavailable=()):
             if who not in cast:
                 add(li, bi, "who", "director", "line %d beat %d: %r is not in the cast" % (li, bi, who))
             roles.add(who)
+            # Opposite staging: the beat shows the reverse of the event it claims to cover
+            # (e.g. narration/event says "falls" but the beat is get_up), or a give with the
+            # giver/receiver swapped. Semantic judgement stays with the checker agent; these
+            # deterministic cases must never slip through as a silent substitution.
+            ev_idx = sb.get("event") if isinstance(sb.get("event"), list) else [sb.get("event")]
+            for ei in ev_idx:
+                if not isinstance(ei, int) or not (0 <= ei < len(events)):
+                    continue
+                ev_words = {_norm(w) for w in _words(events[ei])}
+                own = {v, v + "s", v + "ed", v + "ing"}
+                if v == "fall":
+                    own |= {"fell", "falls", "falling"}
+                if v == "get_up":
+                    own |= {"get", "gets", "got", "up"}
+                opp = OPPOSITE_WORDS.get(v, set()) & ev_words
+                if opp and not (own & ev_words):
+                    add(li, bi, "opposite", "director",
+                        "line %d beat %d stages %r but the event it covers says %r (opposite action: %s)"
+                        % (li, bi, v, events[ei], ", ".join(sorted(opp))))
+                if v == "give":
+                    named = [r for r in cast if r.lower() in ev_words]
+                    # cast order is not mention order; use word positions in the event text
+                    pos = {r: min((k for k, w in enumerate(_words(events[ei]))
+                                   if _norm(w) == r.lower()), default=999) for r in named}
+                    named.sort(key=lambda r: pos[r])
+                    if len(named) >= 2 and (who != named[0] or sb.get("to") != named[1]):
+                        add(li, bi, "opposite", "director",
+                            "line %d beat %d stages %r giving to %r but the event says %r "
+                            "(giver/receiver reversed)" % (li, bi, who, sb.get("to"), events[ei]))
             if v in ROLE_ARGS:
                 tg = sb.get(ROLE_ARGS[v])
                 if v != "draw" and tg not in cast:
@@ -388,7 +538,7 @@ def _word_times(text, timings, start_idx):
 def compile_shot(shot, timings=None, cp=None):
     """-> (plan, sets_need, notes). Each line = one engine beat; each shot-plan beat = an action/prop/sign at the cue
     of the first word it covers; its camera becomes a shot at that cue (gaps over 2.2 s are filled)."""
-    cp = cp or caps()
+    cp = cp or load_capabilities()
     from sets_agent import compile_anim
     cast = {r: (a if a in cp["avatars"] else "milo") for r, a in (shot.get("cast") or {}).items()}
     needs = need_names(shot)
@@ -678,26 +828,233 @@ def _shots(shots, wt, nw, b, li):
 
 
 # ------------------------------------------------------------------ after the sets agent: what it could not supply
-def verify(shot, clip):
+def verify_problems(shot, clip):
+    """Sets-agent shortfalls as blocking problems, without writing anything."""
     rep_p = os.path.join(clip, "sets_report.json")
     rep = json.load(open(rep_p)) if os.path.exists(rep_p) else {}
-    skipped = {str(s.get("name", "")).lower() for s in rep.get("skipped", [])}
-    fetched = {str(f.get("name", "")).lower() for f in rep.get("fetched", []) if f.get("asset_id")}
-    plan = json.load(open(os.path.join(clip, "plan.json")))
+    skipped = {str(s.get("name", "")).lower() for s in rep.get("skipped", []) if isinstance(s, dict)}
+    fetched = {str(f.get("name", "")).lower() for f in rep.get("fetched", [])
+               if isinstance(f, dict) and f.get("asset_id")}
+    plan_p = os.path.join(clip, "plan.json")
+    plan = json.load(open(plan_p)) if os.path.exists(plan_p) else {"beats": []}
     P = []
     for li, L in enumerate(lines_of(shot)):
         for bi, sb in enumerate(L.get("beats") or []):
             p = beat_prop(sb) if isinstance(sb, dict) else ""
             if not p or p not in need_names(shot):
                 continue
-            have = li < len(plan["beats"]) and any(pr.get("sets_agent") and str(pr.get("name", "")).lower() == p
-                                                    for pr in plan["beats"][li].get("props", []))
+            have = li < len(plan.get("beats", [])) and any(
+                pr.get("sets_agent") and str(pr.get("name", "")).lower() == p
+                for pr in plan["beats"][li].get("props", []))
             if p in skipped or (not have and p not in fetched):
-                P.append({"line": li, "beat": bi, "kind": "prop_unavailable", "owner": "sets",
-                          "msg": "line %d (%r) needs %r but the sets agent could not supply it: show it another way or "
-                                 "rewrite the line" % (li, L.get("text"), p)})
+                P.append(_problem(li, bi, "prop_unavailable", "sets",
+                                  "line %d (%r) needs %r but the sets agent could not supply it: show it another "
+                                  "way or rewrite the line" % (li, L.get("text"), p)))
+    return P
+
+
+def verify(shot, clip):
+    P = verify_problems(shot, clip)
     json.dump(P, open(os.path.join(clip, "shot_verify.json"), "w"), indent=1)
     return P
+
+
+# ------------------------------------------------------------------ hard gate (hash-bound; nothing renders until it matches)
+class GateError(Exception):
+    """Render blocked by the shot-plan gate. `problems` are structured blocking problems."""
+
+    def __init__(self, problems):
+        self.problems = problems
+        super().__init__("; ".join(p["msg"] for p in problems) or "shot-plan gate failed")
+
+
+def _gate_required(require=False):
+    if require:
+        return True
+    return str(os.environ.get("VIC_REQUIRE_SHOT_GATE", "")).strip().lower() in ("1", "true", "yes", "on")
+
+
+def _resolve_in_clip(clip, path, default_name):
+    if not path:
+        return os.path.join(clip, default_name)
+    if os.path.isabs(path) or os.path.exists(path):
+        return path
+    return os.path.join(clip, path)
+
+
+def gate_manifest(shot, clip, problems=()):
+    """gate.json contents for a strict compile that has just written plan.json + shot.json in clip.
+    Hashes bind the exact shot/plan/capabilities/sets-report/narration that passed; editing any
+    of them afterwards makes render_gate_problems() refuse until the gate is re-run."""
+    def h(name):
+        p = os.path.join(clip, name)
+        return _sha256_file(p) if os.path.exists(p) else None
+
+    caps_p = os.path.join(ROOT, "capabilities.json")
+    lines = lines_of(shot)
+    bad_lines = {p.get("line") for p in problems if p.get("line") is not None}
+    return {
+        "schema": GATE_SCHEMA,
+        "passed": not problems,
+        "problems_blocking": len(problems),
+        "problems_warning": 0,
+        "coverage": {"lines": len(lines),
+                     "showable": len(lines) - len(bad_lines) if not problems else 0,
+                     "waived_nonvisual": 0,
+                     "unshowable": len(bad_lines) if problems else 0},
+        "hashes": {
+            "shot_json_sha256": h("shot.json") or _sha256_bytes(_canonical_json(shot).encode("utf8")),
+            "plan_json_sha256": h("plan.json"),
+            "capabilities_sha256": _sha256_file(caps_p) if os.path.exists(caps_p) else None,
+            "sets_report_sha256": h("sets_report.json"),
+            "narration_sha256": _sha256_bytes(_narration_text(shot).encode("utf8")),
+        },
+        "repo_commit": _repo_commit(),
+        "shot_plan_version": 1,
+        "checked_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+
+
+def render_gate_problems(clip, require=False, gate_path=None, shot_path=None):
+    """Blocking problems that must stop a render of `clip`; [] means the render may proceed.
+
+    Legacy clips with no shot.json, no gate.json and a plan.json that is not a shot plan are
+    untouched unless a gate is required (--require-gate / VIC_REQUIRE_SHOT_GATE=1). A shot-plan
+    plan without a passing hash-bound gate, a failed/mismatched gate, or a shot.json that still
+    has check/verify problems always blocks: nothing renders until narration and shots match."""
+    clip = os.path.abspath(clip)
+    required = _gate_required(require)
+    gate_p = _resolve_in_clip(clip, gate_path, "gate.json")
+    shot_p = _resolve_in_clip(clip, shot_path, "shot.json")
+    plan_p = os.path.join(clip, "plan.json")
+    plan = None
+    if os.path.exists(plan_p):
+        try:
+            plan = json.load(open(plan_p, encoding="utf8"))
+        except Exception as e:  # noqa: BLE001
+            return [_problem(None, None, "gate", "director", "plan.json is not valid JSON: %s" % e)]
+    is_shot_plan = bool(isinstance(plan, dict) and plan.get("shot_plan"))
+    have_gate, have_shot = os.path.exists(gate_p), os.path.exists(shot_p)
+    problems_p = os.path.join(clip, "shot_problems.json")
+    have_problems = False
+    if os.path.exists(problems_p):
+        try:
+            have_problems = bool(json.load(open(problems_p, encoding="utf8")))
+        except Exception:  # noqa: BLE001
+            have_problems = True
+    if not required and not have_gate and not have_shot and not is_shot_plan and not have_problems:
+        return []                                    # existing non-shot-plan workflow: unchanged
+    P = []
+    if have_problems and not have_gate:
+        P.append(_problem(None, None, "gate", "director",
+                          "shot_problems.json records blocking shot-plan problems and no passing "
+                          "gate.json exists: fix them and re-run compile --strict"))
+
+    def add(kind, msg):
+        P.append(_problem(None, None, kind, "director", msg))
+
+    shot = None
+    if have_shot:
+        try:
+            shot = json.load(open(shot_p, encoding="utf8"))
+        except Exception as e:  # noqa: BLE001
+            add("gate", "shot.json is not valid JSON: %s" % e)
+    if required and not have_gate:
+        add("gate_missing", "shot-plan gate is required but %s is missing: run "
+            "python shot_plan.py compile --strict <shot.json> %s" % (gate_p, clip))
+    elif is_shot_plan and not have_gate:
+        add("gate_missing", "plan.json is a shot plan but gate.json is missing: nothing renders "
+            "until python shot_plan.py compile --strict passes and writes gate.json")
+    if have_gate:
+        try:
+            gate = json.load(open(gate_p, encoding="utf8"))
+        except Exception as e:  # noqa: BLE001
+            gate = None
+            add("gate", "gate.json is not valid JSON: %s" % e)
+        if isinstance(gate, dict):
+            if gate.get("schema") != GATE_SCHEMA:
+                add("gate", "gate.json schema %r is not %r" % (gate.get("schema"), GATE_SCHEMA))
+            if gate.get("passed") is not True or gate.get("problems_blocking"):
+                add("gate", "gate.json does not record a pass (passed=%r, problems_blocking=%r): "
+                    "fix the shot plan and re-run compile --strict"
+                    % (gate.get("passed"), gate.get("problems_blocking")))
+            hashes = gate.get("hashes") or {}
+            checks = [("plan_json_sha256", plan_p, "plan.json"),
+                      ("shot_json_sha256", shot_p, "shot.json"),
+                      ("capabilities_sha256", os.path.join(ROOT, "capabilities.json"), "capabilities.json"),
+                      ("sets_report_sha256", os.path.join(clip, "sets_report.json"), "sets_report.json")]
+            for key, path, label in checks:
+                want = hashes.get(key)
+                if want is None:
+                    if key in ("plan_json_sha256", "shot_json_sha256"):
+                        add("gate_hash", "gate.json has no %s: re-run compile --strict" % key)
+                    continue
+                if not os.path.exists(path):
+                    add("gate_hash", "gate.json was approved with %s but it is now missing: "
+                        "re-run compile --strict" % label)
+                elif _sha256_file(path) != want:
+                    add("gate_hash", "%s changed after the gate passed (hash mismatch): "
+                        "re-check and re-run compile --strict before rendering" % label)
+            if shot is not None and hashes.get("narration_sha256") not in (
+                    None, _sha256_bytes(_narration_text(shot).encode("utf8"))):
+                add("gate_hash", "narration changed after the gate passed (hash mismatch): "
+                    "re-check and re-run compile --strict before rendering")
+    if shot is not None:
+        # Re-derive problems from the shot that would actually render, gate or no gate.
+        rep_p = os.path.join(clip, "sets_report.json")
+        un = []
+        if os.path.exists(rep_p):
+            try:
+                un = [s.get("name") for s in json.load(open(rep_p)).get("skipped", [])
+                      if isinstance(s, dict)]
+            except Exception:  # noqa: BLE001
+                un = []
+        seen = {(p["kind"], p["line"], p["beat"], p["msg"]) for p in P}
+        for p in check(shot, unavailable=un) + verify_problems(shot, clip):
+            key = (p["kind"], p["line"], p["beat"], p["msg"])
+            if key not in seen:
+                seen.add(key)
+                P.append(p)
+    return P
+
+
+def assert_render_gate(clip, require=False, gate_path=None, shot_path=None):
+    """Raise GateError if the clip must not render. Render entry points call this first."""
+    P = render_gate_problems(clip, require=require, gate_path=gate_path, shot_path=shot_path)
+    if P:
+        raise GateError(P)
+    return True
+
+
+def write_gate_if_clean(shot, clip):
+    """Issue/refresh gate.json for the plan.json currently in clip (after the sets agent placed
+    its props and camera fit ran, both of which legitimately change plan.json). Only writes a
+    passing gate when check + verify are both clean; otherwise quarantines any old gate so a
+    stale pass cannot authorize this plan. -> problems ([] = gate written)."""
+    rep_p = os.path.join(clip, "sets_report.json")
+    un = []
+    if os.path.exists(rep_p):
+        try:
+            un = [s.get("name") for s in json.load(open(rep_p)).get("skipped", []) if isinstance(s, dict)]
+        except Exception:  # noqa: BLE001
+            un = []
+    P = check(shot, unavailable=un) + verify_problems(shot, clip)
+    # check() and verify both flag an unavailable need; report it once
+    seen, uniq = set(), []
+    for p in P:
+        key = (p["kind"], p["line"], p["beat"])
+        if key not in seen:
+            seen.add(key)
+            uniq.append(p)
+    if uniq:
+        _quarantine(clip, names=("gate.json",))
+        return uniq
+    if not os.path.exists(os.path.join(clip, "shot.json")):
+        _write_json_atomic(os.path.join(clip, "shot.json"), shot)
+    _write_json_atomic(os.path.join(clip, "gate.json"), gate_manifest(shot, clip, problems=[]))
+    if os.path.exists(os.path.join(clip, "shot_problems.json")):
+        os.remove(os.path.join(clip, "shot_problems.json"))
+    return []
 
 
 # ------------------------------------------------------------------ camera fit (pure python, no Blender: ~0.2 s a try)
@@ -829,7 +1186,33 @@ def frames(shot, clip, mp4, outdir, n=5):
     return out
 
 
-def main():
+
+def _load_shot(path):
+    with open(path, encoding="utf8") as f:
+        shot = json.load(f)
+    if not isinstance(shot, dict) or not isinstance(shot.get("lines"), list):
+        raise ValueError("shot plan must be a JSON object with a 'lines' list")
+    return shot
+
+
+def _unavailable(report_path, clip=None):
+    for p in (report_path, os.path.join(clip, "sets_report.json") if clip else None):
+        if p and os.path.exists(p):
+            try:
+                return [s.get("name") for s in json.load(open(p, encoding="utf8")).get("skipped", [])
+                        if isinstance(s, dict)]
+            except Exception:  # noqa: BLE001
+                return []
+    return []
+
+
+def _print_problems(P, strict):
+    print(json.dumps(P, indent=1))
+    print("%d shot-plan problem(s)%s" % (len(P), "" if strict or not P else " (ADVISORY ONLY -- do not render)"),
+          file=sys.stderr)
+
+
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sp = ap.add_subparsers(dest="cmd", required=True)
     a = sp.add_parser("caps")
@@ -837,48 +1220,125 @@ def main():
     a = sp.add_parser("check")
     a.add_argument("shot")
     a.add_argument("--report")
+    a.add_argument("--strict", action="store_true", help="exit 2 when blocking problems remain")
     a = sp.add_parser("compile")
     a.add_argument("shot")
     a.add_argument("clip")
     a.add_argument("--fit", action="store_true")
+    a.add_argument("--report", help="sets_report.json whose skipped props count as unavailable")
+    a.add_argument("--strict", action="store_true",
+                   help="refuse to write a renderable plan when problems remain; on success write gate.json")
     a = sp.add_parser("fit")
     a.add_argument("clip")
+    a.add_argument("--strict", action="store_true", help="exit 2 if camera problems are left over")
     a = sp.add_parser("verify")
     a.add_argument("shot")
     a.add_argument("clip")
+    a.add_argument("--strict", action="store_true", help="exit 2 when blocking problems remain")
+    a.add_argument("--write-gate", action="store_true",
+                   help="after sets + fit: write a passing gate.json only if check+verify are clean")
+    a = sp.add_parser("gate")
+    a.add_argument("clip")
+    a.add_argument("--shot", help="shot.json path (default <clip>/shot.json)")
+    a.add_argument("--gate", help="gate.json path (default <clip>/gate.json)")
+    a.add_argument("--require", action="store_true", help="a missing gate is blocking")
+    a.add_argument("--write", action="store_true",
+                   help="issue/refresh gate.json if check+verify are clean (needs a shot plan)")
     a = sp.add_parser("frames")
     a.add_argument("shot")
     a.add_argument("clip")
     a.add_argument("mp4")
     a.add_argument("outdir")
     a.add_argument("--n", type=int, default=5)
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
+
     if a.cmd == "caps":
         s = json.dumps(caps(), indent=1, sort_keys=True)
         if a.out:
             open(a.out, "w").write(s + "\n")
         print(s if not a.out else "wrote " + a.out)
-        return
+        return EXIT_OK
     if a.cmd == "fit":
-        rep = fit_camera(a.clip)
+        try:
+            rep = fit_camera(a.clip)
+        except Exception as e:  # noqa: BLE001
+            print("camera fit failed: %s" % e, file=sys.stderr)
+            return EXIT_INVALID
         json.dump(rep, open(os.path.join(a.clip, "camera_fit.json"), "w"), indent=1)
         print("camera fit: turned %d shot(s), auto camera on beats %s, thinned extras on %s, still flagged %s"
               % (len(rep["turned"]), rep["auto"] or "none", rep["thinned"] or "none", sorted(rep["left"]) or "none"))
-        return
-    shot = json.load(open(a.shot, encoding="utf8"))
+        if a.strict and rep["left"]:
+            print("STRICT: camera problems left on beats %s; nothing renders until they are fixed"
+                  % sorted(rep["left"]), file=sys.stderr)
+            return EXIT_BLOCKING
+        return EXIT_OK
+    if a.cmd == "gate":
+        if a.write:
+            shot_p = _resolve_in_clip(a.clip, a.shot, "shot.json")
+            try:
+                shot = _load_shot(shot_p)
+            except Exception as e:  # noqa: BLE001
+                print("cannot write gate: %s" % e, file=sys.stderr)
+                return EXIT_INVALID
+            P = write_gate_if_clean(shot, a.clip)
+            _print_problems(P, strict=True)
+            if P:
+                print("gate NOT written: fix the problems above (owner shows who fixes each)", file=sys.stderr)
+                return EXIT_BLOCKING
+            print("gate passed: wrote %s" % os.path.join(a.clip, "gate.json"))
+            return EXIT_OK
+        P = render_gate_problems(a.clip, require=a.require, gate_path=a.gate, shot_path=a.shot)
+        _print_problems(P, strict=True)
+        if any(p["kind"] in ("gate_hash", "gate_missing") for p in P):
+            return EXIT_GATE
+        return EXIT_BLOCKING if P else EXIT_OK
+
+    try:
+        shot = _load_shot(a.shot)
+    except Exception as e:  # noqa: BLE001
+        print("invalid shot plan %s: %s" % (a.shot, e), file=sys.stderr)
+        return EXIT_INVALID
+
     if a.cmd == "check":
-        un = []
-        if a.report and os.path.exists(a.report):
-            un = [s.get("name") for s in json.load(open(a.report)).get("skipped", [])]
-        P = check(shot, unavailable=un)
-        print(json.dumps(P, indent=1))
-        print("%d shot-plan problem(s)" % len(P))
-    elif a.cmd == "compile":
+        P = check(shot, unavailable=_unavailable(a.report))
+        _print_problems(P, strict=a.strict)
+        return EXIT_BLOCKING if (a.strict and P) else EXIT_OK
+    if a.cmd == "verify":
+        if a.write_gate:
+            P = write_gate_if_clean(shot, a.clip)
+            _print_problems(P, strict=True)
+            if P:
+                print("gate NOT written: fix the problems above (owner shows who fixes each)", file=sys.stderr)
+                return EXIT_BLOCKING
+            print("gate passed: wrote %s" % os.path.join(a.clip, "gate.json"))
+            return EXIT_OK
+        try:
+            P = verify(shot, a.clip)
+        except Exception as e:  # noqa: BLE001
+            print("verify failed: %s" % e, file=sys.stderr)
+            return EXIT_INVALID
+        _print_problems(P, strict=a.strict)
+        return EXIT_BLOCKING if (a.strict and P) else EXIT_OK
+    if a.cmd == "frames":
+        print(json.dumps(frames(shot, a.clip, a.mp4, a.outdir, a.n), indent=1))
+        return EXIT_OK
+    if a.cmd == "compile":
+        os.makedirs(a.clip, exist_ok=True)
+        if a.strict:
+            P = check(shot, unavailable=_unavailable(a.report, a.clip))
+            if P:
+                _quarantine(a.clip)
+                _write_json_atomic(os.path.join(a.clip, "shot_problems.json"), P)
+                _print_problems(P, strict=True)
+                print("STRICT: compile refused; no renderable plan.json/gate.json left in %s "
+                      "(stale copies quarantined as *.blocked). Fix each problem (owner shows who) "
+                      "and re-run." % a.clip, file=sys.stderr)
+                return EXIT_BLOCKING
         tp = os.path.join(a.clip, "timings.json")
         tm = json.load(open(tp)) if os.path.exists(tp) else None
         plan, need, notes = compile_shot(shot, tm)
-        json.dump(plan, open(os.path.join(a.clip, "plan.json"), "w"), indent=1)
-        json.dump(need, open(os.path.join(a.clip, "sets_need.json"), "w"), indent=1)
+        _write_json_atomic(os.path.join(a.clip, "plan.json"), plan)
+        _write_json_atomic(os.path.join(a.clip, "sets_need.json"), need)
         for n in notes:
             print("note: " + n)
         print("compiled %d beats, %d sets-agent item(s)" % (len(plan["beats"]), len(need)))
@@ -887,13 +1347,32 @@ def main():
             json.dump(rep, open(os.path.join(a.clip, "camera_fit.json"), "w"), indent=1)
             print("camera fit: turned %d shot(s), auto camera on beats %s, thinned extras on %s, still flagged %s"
                   % (len(rep["turned"]), rep["auto"] or "none", rep["thinned"] or "none", sorted(rep["left"]) or "none"))
-    elif a.cmd == "verify":
-        P = verify(shot, a.clip)
-        print(json.dumps(P, indent=1))
-        print("%d shot-plan problem(s)" % len(P))
-    elif a.cmd == "frames":
-        print(json.dumps(frames(shot, a.clip, a.mp4, a.outdir, a.n), indent=1))
+            if a.strict and rep["left"]:
+                _quarantine(a.clip)
+                print("STRICT: camera problems left on beats %s; plan quarantined, nothing renders "
+                      "until they are fixed" % sorted(rep["left"]), file=sys.stderr)
+                return EXIT_BLOCKING
+        if a.strict:
+            _write_json_atomic(os.path.join(a.clip, "shot.json"), shot)
+            pending = verify_problems(shot, a.clip)
+            _write_json_atomic(os.path.join(a.clip, "gate.json"),
+                               gate_manifest(shot, a.clip, problems=pending))
+            if not pending and os.path.exists(os.path.join(a.clip, "shot_problems.json")):
+                os.remove(os.path.join(a.clip, "shot_problems.json"))
+            if pending:
+                print("gate pending: %d sets-agent item(s) not supplied yet. Run the sets agent, "
+                      "then camera fit, then: python shot_plan.py verify --strict --write-gate "
+                      "<shot.json> %s" % (len(pending), a.clip))
+            else:
+                print("gate passed: wrote %s" % os.path.join(a.clip, "gate.json"))
+        else:
+            P = check(shot, unavailable=_unavailable(a.report, a.clip))
+            if P:
+                print("%d shot-plan problem(s) (ADVISORY ONLY -- do not render; use compile --strict)"
+                      % len(P), file=sys.stderr)
+        return EXIT_OK
+    return EXIT_INVALID
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
