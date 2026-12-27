@@ -244,33 +244,42 @@ def captions(fdir, data):
             img.convert("RGB").save(f)
 
 
-def finish_frames(pairs, fps, caps=(), flashes=(), grade_preset=None, tile_w=None, jobs=None, png_level=1):
+def finish_frames(pairs, fps, caps=(), flashes=(), grade_preset=None, tile_w=None, jobs=None, png_level=1,
+                  grade_backend="cpu"):
     """One pass per frame, for the whole story (story_render): read the rendered frame, colour grade it, burn its
     caption/flash, write it, and (tile_w) make its contact-sheet tile. Same pixels as grade.grade_files ->
     captions -> sheet one after the other, but each frame is read and written once instead of three times, and
-    frames are done in parallel. pairs: [(src_png, dst_png, frame_number)]. Returns {frame_number: tile}."""
+    frames are done in parallel. pairs: [(src_png, dst_png, frame_number)]. Returns {frame_number: tile}.
+    grade_backend: "cpu" (default/reference), "auto" (OpenCL grade with CPU fallback), or "opencl" (require the
+    GPU grade; fails before any frame is written when no usable OpenCL device exists)."""
     from concurrent.futures import ThreadPoolExecutor
     caps, flashes = list(caps or []), [e for e in (flashes or []) if e.get("kind") == "flash"]
-    P = None
+    G = None
+    backend = "cpu"
     if grade_preset and grade_preset != "none":
         import grade as G
-        P = G.PRESETS[grade_preset]
+        backend = G.resolve_backend(grade_backend, grade_preset)
+    elif grade_backend not in ("cpu", "auto", "opencl"):
+        raise ValueError("backend must be cpu, auto or opencl")
 
     def one(job):
         src, dst, n = job
         bgr = cv2.imread(src, cv2.IMREAD_COLOR)
         if bgr is None:
             raise RuntimeError("could not read frame %s" % src)
-        if P is not None:
-            out = G.grade(bgr[..., ::-1].astype(np.float32) / 255, P)
-            bgr = (out[..., ::-1] * 255 + 0.5).astype(np.uint8)
+        if G is not None:
+            bgr = G.grade_bgr(bgr, grade_preset, backend)
         img = burn(Image.fromarray(np.ascontiguousarray(bgr[..., ::-1])), (n - 1) / fps, caps, flashes, fps)
         if img is not None:
             bgr = np.ascontiguousarray(np.asarray(img.convert("RGB"))[..., ::-1])
-        cv2.imwrite(dst, bgr, [cv2.IMWRITE_PNG_COMPRESSION, png_level])
+        if not cv2.imwrite(dst, bgr, [cv2.IMWRITE_PNG_COMPRESSION, png_level]):
+            raise RuntimeError("could not write frame %s" % dst)
         return n, (_tile(bgr, n, fps, tile_w) if tile_w else None)
 
-    with ThreadPoolExecutor(jobs or max(1, min(8, os.cpu_count() or 1))) as ex:   # 8 caps memory on big machines
+    # 8 caps memory on big machines; the GPU grade holds many float intermediates
+    # per frame, so cap its feeding threads at 6 (best throughput upstream too)
+    workers = jobs or max(1, min(6 if backend != "cpu" else 8, os.cpu_count() or 1))
+    with ThreadPoolExecutor(workers) as ex:
         return dict(ex.map(one, pairs))
 
 

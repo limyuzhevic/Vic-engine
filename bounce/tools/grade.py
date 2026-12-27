@@ -1,6 +1,6 @@
 """Vivid colour grade applied to rendered frames (post, no re-render needed).
 
-    python bounce/tools/grade.py <src_dir> <dst_dir> [--preset vivid] [--jobs N]
+    python bounce/tools/grade.py <src_dir> <dst_dir> [--preset vivid] [--jobs N] [--backend cpu|auto|opencl]
 
 Target look (user references 2026-11-18): saturated, contrasty, warm-lit Roblox renders - bright colour that
 reads instantly on a phone, never flat or washed. Order of operations, in display (sRGB) space:
@@ -8,6 +8,10 @@ reads instantly on a phone, never flat or washed. Order of operations, in displa
   2. S-curve contrast pivoting on mid grey, with a slightly deeper black point
   3. vibrance: muted colours get a big chroma boost, already-strong colours a small one (no clipping skin/red)
   4. warmth on everything that is not sky-blue (warm subjects against a cool sky = complementary contrast)
+
+The NumPy path is the reference and stays the default. --backend opencl uses the
+optional OpenCV UMat/OpenCL implementation in grade_opencl.py; --backend auto
+uses OpenCL when available and falls back to the NumPy path otherwise.
 """
 import argparse
 import glob
@@ -62,27 +66,108 @@ def grade(rgb, p):
     return np.clip(x, 0, 1)
 
 
+BACKENDS = ("cpu", "auto", "opencl")
+
+
+def resolve_backend(backend="cpu", preset="vivid"):
+    """Validate backend/preset and return the backend that will actually run.
+
+    "cpu" (default) is the reference implementation and never loads the
+    OpenCL module. "auto" returns "cpu" (with a printed note) when no usable
+    OpenCL device exists. "opencl" raises RuntimeError in that case, before
+    any frame is written, instead of silently falling back.
+    """
+    if backend not in BACKENDS:
+        raise ValueError("backend must be cpu, auto or opencl")
+    if preset not in PRESETS:
+        raise ValueError("unknown grade preset %r (have: %s)" % (preset, ", ".join(sorted(PRESETS))))
+    if backend == "cpu":
+        return "cpu"
+    import grade_opencl
+    usable, why = grade_opencl.opencl_available()
+    if usable:
+        return backend
+    if backend == "opencl":
+        raise RuntimeError("OpenCL colour grading is unavailable: %s" % why)
+    print("OpenCL colour grading unavailable (%s); using CPU." % why)
+    return "cpu"
+
+
+def grade_bgr(bgr, preset="vivid", backend="cpu"):
+    """Grade one BGR uint8 frame -> BGR uint8. backend should come from
+    resolve_backend(); "auto" still falls back to CPU if a GPU operation
+    fails mid-frame, "opencl" surfaces the error."""
+    if backend not in BACKENDS:
+        raise ValueError("backend must be cpu, auto or opencl")
+    if preset not in PRESETS:
+        raise ValueError("unknown grade preset %r (have: %s)" % (preset, ", ".join(sorted(PRESETS))))
+    if bgr is None:
+        raise ValueError("image could not be read")
+    if backend != "cpu":
+        import grade_opencl
+        try:
+            return grade_opencl.grade_bgr_gpu(bgr, PRESETS[preset])
+        except cv2.error:
+            if backend == "opencl":         # explicitly requested: surface the driver error
+                raise
+            # auto: keep the render alive on the CPU reference path
+    im = bgr[..., ::-1].astype(np.float32) / 255
+    out = grade(im, PRESETS[preset])
+    return (out[..., ::-1] * 255 + 0.5).astype(np.uint8)
+
+
 def _one(job):
     src, dst, preset = job
-    im = cv2.imread(src, cv2.IMREAD_COLOR)[..., ::-1].astype(np.float32) / 255
-    out = grade(im, PRESETS[preset])
-    cv2.imwrite(dst, (out[..., ::-1] * 255 + 0.5).astype(np.uint8))
+    bgr = cv2.imread(src, cv2.IMREAD_COLOR)
+    if bgr is None:
+        raise RuntimeError("could not read frame %s" % src)
+    if not cv2.imwrite(dst, grade_bgr(bgr, preset, "cpu")):
+        raise RuntimeError("could not write graded frame %s" % dst)
 
 
-def grade_files(pairs, preset="vivid", jobs=None):
+def grade_files(pairs, preset="vivid", jobs=None, backend="cpu"):
+    """Grade (src, dst) PNG pairs in parallel.
+
+    backend="cpu" (default) is the original NumPy/OpenCV implementation.
+    backend="opencl" requires OpenCV UMat/OpenCL; backend="auto" uses it when
+    available and otherwise falls back to CPU. Six GPU feeding threads gave
+    the best throughput on an RX 6600 XT: the colour maths is on the GPU while
+    PNG decode/encode still uses the CPU.
+    """
+    backend = resolve_backend(backend, preset)
+    work = [(s, d, preset) for s, d in pairs]
+    if not work:
+        return
+    if backend != "cpu":
+        import grade_opencl
+        workers = jobs or min(6, max(1, os.cpu_count() or 1))
+
+        def _one_gpu(job):
+            try:
+                grade_opencl.grade_one_gpu(job[0], job[1], PRESETS[job[2]])
+            except cv2.error:
+                if backend == "opencl":         # explicitly requested: surface the driver error
+                    raise
+                _one(job)                      # auto: keep the render alive on CPU
+
+        with ThreadPoolExecutor(workers) as ex:
+            list(ex.map(_one_gpu, work))
+        return
     # threads, not processes: numpy/cv2 release the GIL, and this is safe to call from any script on Windows
     with ThreadPoolExecutor(jobs or max(1, (os.cpu_count() or 2) - 1)) as ex:
-        list(ex.map(_one, [(s, d, preset) for s, d in pairs]))
+        list(ex.map(_one, work))
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("src")
     ap.add_argument("dst")
-    ap.add_argument("--preset", default="vivid")
+    ap.add_argument("--preset", default="vivid", choices=sorted(PRESETS))
     ap.add_argument("--jobs", type=int, default=None)
+    ap.add_argument("--backend", choices=list(BACKENDS), default="cpu",
+                    help="cpu (default/reference), auto (OpenCL with CPU fallback), or opencl (require GPU path)")
     a = ap.parse_args()
     os.makedirs(a.dst, exist_ok=True)
     fs = sorted(glob.glob(os.path.join(a.src, "*.png")))
-    grade_files([(f, os.path.join(a.dst, os.path.basename(f))) for f in fs], a.preset, a.jobs)
+    grade_files([(f, os.path.join(a.dst, os.path.basename(f))) for f in fs], a.preset, a.jobs, a.backend)
     print("graded", len(fs))
