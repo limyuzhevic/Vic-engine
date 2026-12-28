@@ -667,8 +667,10 @@ def place_builtin(plan, item, prop):
     import propinfo
     sz = propinfo.size(prop)
     height = max(0.5, min(40.0, float(item.get("height") or sz[2])))
-    scale = round(max(0.3, min(4.0, height / max(sz[2], 1e-3))), 3)
+    scale = round(propinfo.story_scale(prop, max(0.3, min(4.0, height / max(sz[2], 1e-3)))), 3)   # cake <= 1.8x
     width = max(sz[0], sz[1]) * scale
+    if prop in propinfo.STORY_BIG:               # its edge >= propinfo.STORY_CLEAR studs from every actor
+        width = max(width, 2 * (propinfo.story_clearance(prop, scale) - 2.0))
     placed = []
     for u in item.get("uses") or []:
         try:

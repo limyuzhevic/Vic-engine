@@ -6,6 +6,7 @@ Use in plan.json:
               {"prop": "lamp_broken", "pos": [1.6, -1.0, 0], "yaw": 30}]        # on the floor
     {"who": "leo", "do": "hold", "item": "controller", "at": "w2", "until": "w9"}   # in the right hand
 """
+import math
 
 # name: size (x, y, z studs, base at z=0, front = +y), hand: can be held. Held items use the classic Roblox tool
 # hold: the right arm points forward and the item sits upright in the fist, its front (+y) pointing away from the
@@ -112,6 +113,55 @@ BIG_WORDS = {"giant", "huge", "big", "massive", "enormous", "gigantic", "layer",
 HAND_TO_BIG = {"cake": "birthday_cake", "cake_slice": "birthday_cake", "cupcake": "birthday_cake", "gift": "gift_pile",
                "balloon": "balloon_bunch"}
 BIG_TO_HAND = {"birthday_cake": "cake", "gift_pile": "gift", "balloon_bunch": "balloon"}
+
+# Big story props that drop / pop in next to a character (2026-12-28 v9: a 4x cake landed on top of the cast and hid
+# them). Whoever plans them (director, auto-plan, sets agent), they are capped at STORY_MAX_SCALE and land with their
+# nearest edge at least STORY_CLEAR studs from every character's centre.
+STORY_BIG = ("birthday_cake", "gift_pile", "balloon_bunch")
+STORY_MAX_SCALE = 1.8
+STORY_CLEAR = 3.0
+
+
+def story_scale(name, scale):
+    """Cap a big story prop's scale (other props unchanged)."""
+    scale = float(scale if scale is not None else 1.0)
+    return min(scale, STORY_MAX_SCALE) if name in STORY_BIG else scale
+
+
+def story_clearance(name, scale):
+    """Centre-to-character distance a big story prop needs (its half footprint + STORY_CLEAR), else 0."""
+    if name not in STORY_BIG:
+        return 0.0
+    sx, sy, _sz = size(name)
+    return STORY_CLEAR + max(sx, sy) * story_scale(name, scale) / 2.0
+
+
+def story_spot(name, x, y, scale, chars, bounds=(-14.0, -6.0, 14.0, 4.0)):
+    """Nearest spot to (x, y) where a big story prop clears every character position in `chars` [(x, y), ...].
+    Moves sideways first (y changes cost 1.5x); stays inside `bounds` (x0, y0, x1, y1). Other props: unchanged."""
+    need = story_clearance(name, scale)
+    pts = [(float(c[0]), float(c[1])) for c in chars or []]
+    if not need or not pts:
+        return float(x), float(y)
+    if all(math.hypot(cx - x, cy - y) >= need - 1e-6 for cx, cy in pts):
+        return float(x), float(y)
+    best = None
+    x0, y0, x1, y1 = bounds
+    n = int(round((x1 - x0) / 0.25))
+    m = int(round((y1 - y0) / 0.25))
+    for i in range(n + 1):
+        xi = x0 + i * 0.25
+        for j in range(m + 1):
+            yj = y0 + j * 0.25
+            if all(math.hypot(cx - xi, cy - yj) >= need for cx, cy in pts):
+                d = math.hypot(xi - x, (yj - y) * 1.5)
+                if best is None or d < best[0]:
+                    best = (d, xi, yj)
+    if best is None:                       # crowded stage: the spot farthest from every character
+        cand = [(x0 + i * 0.25, y0 + j * 0.25) for i in range(n + 1) for j in range(m + 1)]
+        bx, by = max(cand, key=lambda c: min(math.hypot(cx - c[0], cy - c[1]) for cx, cy in pts))
+        return round(bx, 2), round(by, 2)
+    return round(best[1], 2), round(best[2], 2)
 
 
 def canon(name, hand=None):

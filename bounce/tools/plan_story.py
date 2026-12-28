@@ -432,6 +432,42 @@ def sink_to(a, t, depth, dur=0.35):
         girth_to(a, t, depth / GIRTH_AT, dur)            # heavier = bigger belly (and back when lifted)
 
 
+def _story_prop_clear(pr, px, py, b, actors, at, dur):
+    """birthday_cake / gift_pile / balloon_bunch (2026-12-28 v9: a 4x cake landed on the cast and hid them): scale capped
+    at propinfo.STORY_MAX_SCALE (path keys too) and the landing spot moved so the prop's edge is >= propinfo.STORY_CLEAR
+    studs from every character (where they stand when it lands / shows and at the end of the beat). Returns px, py, pr."""
+    name = pr["prop"]
+    pr = dict(pr, scale=propinfo.story_scale(name, pr.get("scale", 1.0)))
+    t_land = 0.0
+    if pr.get("path"):
+        t_land = max(at(k[0]) for k in pr["path"])
+    elif pr.get("show") is not None:
+        t_land = at(pr["show"])
+    t_land = min(max(0.0, t_land), dur)
+    chars = []
+    for a in actors.values():
+        for t_ in (t_land, dur):
+            chars.append((a.value("root.x", t_), a.value("root.y", t_)))
+    st = (setinfo.get(b.get("set", "baseplate")) or {}).get("stage") or (-14.0, -6.0, 14.0, 4.0)
+    bounds = (max(st[0], -14.0), max(st[1], -6.0), min(st[2], 14.0), min(st[3], 4.0))
+    nx, ny = propinfo.story_spot(name, px, py, pr["scale"], chars, bounds)
+    if (nx, ny) != (px, py):
+        print("plan_story: %s moved (%.2f, %.2f) -> (%.2f, %.2f) to clear the cast" % (name, px, py, nx, ny),
+              file=sys.stderr)
+    dx, dy = nx - px, ny - py
+    if pr.get("path"):                       # [[t, x, y, yaw(, z, pitch, scale)], ...]: same shift, scale capped
+        path = []
+        for k in pr["path"]:
+            k = list(k)
+            if len(k) >= 3:
+                k[1], k[2] = float(k[1]) + dx, float(k[2]) + dy
+            if len(k) >= 7:
+                k[6] = propinfo.story_scale(name, k[6])
+            path.append(k)
+        pr["path"] = path
+    return nx, ny, pr
+
+
 def _prop_anim_path(pr, b):
     """Library prop "anim" list (drop / hop / rise / move / spin / bob / grow / shake) -> path keys (word cues), using
     the same compiler as the sets agent's model props."""
@@ -858,6 +894,8 @@ def build_beat(plan, i):
                 px, py, pz = propinfo.place_on(b.get("set", "baseplate"), pr["on"], pr.get("x"), pr.get("y"))
             else:
                 px, py, pz = (list(pr["pos"]) + [0.0])[:3]
+            if pr["prop"] in propinfo.STORY_BIG:     # big story prop: capped size, lands clear of every character
+                px, py, pr = _story_prop_clear(pr, px, py, b, actors, at, dur)
             nm = pr.get("name", pr["prop"])
             said = any(w and re.search(r"\b%s" % re.escape(w), b["text"].lower()) for w in nm.lower().split())
             lp = dict(kind="lib", prop=pr["prop"], name=nm, said=said, pos=(px, py, pz),

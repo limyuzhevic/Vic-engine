@@ -227,13 +227,15 @@ def auto_stage(text, set_hint=None, cast_hint=None):
         props=[]
         held=False
         for j,word,hand,placed in _story_props(sent):
+            import propinfo
             drop=_word_at(words[j:],DROP_WORDS)
             if drop is None:
                 k0=_word_at(words,DROP_WORDS)
                 drop=None if k0 is None or abs(k0-j)>8 else k0-j
             if drop is not None and not placed.startswith("placeholder"):
                 x=place[present[0]][0]+(2.4 if place[present[0]][0]<=0 else -2.4)
-                props.append({"prop":placed,"name":word,"pos":[x,-0.6,0],"yaw":0,
+                x,_y=propinfo.story_spot(placed,x,-0.6,1.0,[v[:2] for v in place.values()])  # big props clear the cast
+                props.append({"prop":placed,"name":word,"pos":[x,_y,0],"yaw":0,
                               "anim":[{"type":"drop","at":f"w{min(len(words)-1,j+drop)}","height":9}]})
             elif not held and not hand.startswith("placeholder") and (_word_at(words,HOLD_WORDS) is not None or placed==hand):
                 if not any(d["do"] in ("hold","eat","give") for d in do):
@@ -241,7 +243,8 @@ def auto_stage(text, set_hint=None, cast_hint=None):
                     held=True
             elif not placed.startswith("placeholder"):
                 x=place[present[0]][0]+(2.4 if place[present[0]][0]<=0 else -2.4)
-                props.append({"prop":placed,"name":word,"pos":[x,-0.6,0],"yaw":0,"show":f"w{j}"})
+                x,_y=propinfo.story_spot(placed,x,-0.6,1.0,[v[:2] for v in place.values()])  # big props clear the cast
+                props.append({"prop":placed,"name":word,"pos":[x,_y,0],"yaw":0,"show":f"w{j}"})
         if not do:
             do.append({"who":present[0],"do":"wave" if i%2 else "hop","at":"w1"})
             if len(present)>1: do.append({"who":present[1],"do":"face","face":"happy" if i%2 else "shock","at":"w2"})
