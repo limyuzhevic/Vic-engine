@@ -1258,7 +1258,7 @@ def prop(p, fps=24):
         x, y, z = p.get("pos", (0, 0, 0))
         if p.get("kind") == "lib":                    # prop library (render/proplib.py, core/propinfo.py)
             import proplib
-            r = proplib.build(p["prop"])
+            r = proplib.build(p["prop"] if p["prop"] in proplib.BUILDERS else "placeholder")   # never a KeyError
             r.location = (x, y, z)
             r.rotation_euler = (0, 0, math.radians(p.get("yaw", 0)))
             sc = p.get("scale", 1.0)

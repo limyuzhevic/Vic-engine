@@ -620,12 +620,157 @@ def finish_ribbon(k):
         k.box((0.45, 0.22, 0.45), (x * 1.1, 0.02, 4.3), "#111827" if x % 2 else "#ffffff", rough=0.6, bevel=0.0)
 
 
+# ------------------------------------------------------------------ common story props (2026-12-28)
+_CANDLES = ("#60a5fa", "#f472b6", "#facc15", "#34d399", "#a78bfa")
+
+
+def _candles(k, r, z, n, h=0.32):
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        x, y = r * math.cos(a), r * math.sin(a)
+        k.cyl(0.045, h, (x, y, z + h / 2), _CANDLES[i % len(_CANDLES)], rough=0.4, bevel=0.0, sides=10)
+        k.sphere(0.06, (x, y, z + h + 0.07), "#fde047", scale=(1, 1, 1.6), rough=0.1, emit=4.0)      # flame
+
+
+def cake(k):
+    k.cyl(0.62, 0.08, (0, 0, 0.04), "#e5e7eb", rough=0.3, bevel=0.0, sides=32)                       # plate
+    k.cyl(0.5, 0.5, (0, 0, 0.33), "#f9a8d4", rough=0.45, sides=32)                                    # sponge + icing
+    k.cyl(0.52, 0.08, (0, 0, 0.6), "#fff7ed", rough=0.35, sides=32, bevel=0.02)                        # cream top
+    for i in range(10):
+        a = 2 * math.pi * i / 10
+        k.sphere(0.06, (0.5 * math.cos(a), 0.5 * math.sin(a), 0.62), "#fff7ed", rough=0.35)
+    k.sphere(0.07, (0.18, 0.1, 0.66), "#dc2626", rough=0.3)                                         # cherry
+    _candles(k, 0.28, 0.64, 4)
+
+
+def cake_slice(k):
+    me = bmesh.new()
+    v = [me.verts.new(p) for p in ((-0.38, 0.5, 0), (0.38, 0.5, 0), (0, -0.5, 0))]
+    me.faces.new(v)
+    ret = bmesh.ops.extrude_face_region(me, geom=me.faces[:])
+    for vv in [g for g in ret["geom"] if isinstance(g, bmesh.types.BMVert)]:
+        vv.co.z = 0.45
+    k._ob(me, "#fde68a", (0, 0, 0.05), (0, 0, 0), 0.5, 0.0, 0.02, False)
+    k.box((0.8, 0.9, 0.06), (0, 0, 0.03), "#e5e7eb", rough=0.3, bevel=0.0)
+    k.box((0.76, 0.1, 0.42), (0, 0.48, 0.28), "#f9a8d4", rough=0.45, bevel=0.02)                     # icing side
+    k.sphere(0.07, (0, 0.3, 0.56), "#dc2626", rough=0.3)
+
+
+def cupcake(k):
+    k.cyl(0.24, 0.36, (0, 0, 0.18), "#60a5fa", r2=0.3, rough=0.5, sides=16)
+    k.sphere(0.3, (0, 0, 0.42), "#f9a8d4", scale=(1, 1, 0.8), rough=0.4)
+    k.sphere(0.07, (0, 0, 0.68), "#dc2626", rough=0.3)
+    _candles(k, 0.0, 0.62, 1, h=0.18)
+
+
+def birthday_cake(k):
+    k.cyl(1.3, 0.12, (0, 0, 0.06), "#e5e7eb", rough=0.3, bevel=0.0, sides=40)                        # stand
+    tiers = ((1.15, 0.9, "#f9a8d4"), (0.85, 0.75, "#fef3c7"), (0.55, 0.6, "#93c5fd"))
+    z = 0.12
+    for r, h, col in tiers:
+        k.cyl(r, h, (0, 0, z + h / 2), col, rough=0.45, sides=40)
+        k.cyl(r + 0.03, 0.1, (0, 0, z + h - 0.02), "#fff7ed", rough=0.35, sides=40, bevel=0.02)       # cream rim
+        for i in range(14):
+            a = 2 * math.pi * i / 14
+            k.sphere(0.07, ((r + 0.01) * math.cos(a), (r + 0.01) * math.sin(a), z + 0.08), "#fff7ed", rough=0.35)
+        z += h
+    for i, col in enumerate(("#dc2626", "#16a34a", "#2563eb", "#f59e0b", "#a855f7", "#ec4899")):        # sprinkles
+        a = 2 * math.pi * i / 6
+        k.box((0.14, 0.05, 0.05), (1.16 * math.cos(a), 1.16 * math.sin(a), 0.6), col, rot=(0, 0, math.degrees(a) + 60),
+              bevel=0.0)
+    _candles(k, 0.3, z, 5, h=0.4)
+
+
+def gift(k, size=1.0, col="#ef4444", ribbon="#facc15", at=(0, 0)):
+    s = size
+    x0, y0 = at
+    k.box((s, s, s * 0.9), (x0, y0, s * 0.45), col, rough=0.45, bevel=0.04)
+    k.box((s * 1.02, s * 0.16, s * 0.92), (x0, y0, s * 0.45), ribbon, rough=0.3, bevel=0.01)
+    k.box((s * 0.16, s * 1.02, s * 0.92), (x0, y0, s * 0.45), ribbon, rough=0.3, bevel=0.01)
+    for sx in (-1, 1):
+        k.torus(s * 0.17, s * 0.05, (x0 + sx * s * 0.15, y0, s * 0.98), ribbon, rot=(90, 0, sx * 25), rough=0.3)
+
+
+def gift_pile(k):
+    gift(k, 1.3, "#ef4444", "#facc15", (-0.8, 0.0))
+    gift(k, 0.9, "#22c55e", "#f8fafc", (0.75, 0.3))
+    gift(k, 0.7, "#3b82f6", "#f472b6", (0.4, -0.65))
+
+
+def balloon(k, col="#ef4444", at=(0, 0), top=4.2):
+    x0, y0 = at
+    k.cyl(0.02, top - 1.0, (x0, y0, (top - 1.0) / 2), "#f8fafc", rough=0.6, bevel=0.0, sides=6)       # string
+    k.sphere(0.5, (x0, y0, top - 0.55), col, scale=(1, 1, 1.2), rough=0.15)
+    k.cyl(0.06, 0.12, (x0, y0, top - 1.18), col, r2=0.03, bevel=0.0, sides=10)                       # knot
+
+
+def balloon_bunch(k):
+    for (x, y, top, col) in ((-0.7, 0, 5.0, "#ef4444"), (0.0, 0.3, 6.0, "#3b82f6"), (0.75, -0.1, 5.4, "#facc15"),
+                             (0.3, -0.5, 4.6, "#22c55e"), (-0.3, 0.6, 5.6, "#ec4899")):
+        balloon(k, col, (x, y), top)
+    k.box((0.5, 0.5, 0.3), (0, 0, 0.15), "#64748b", bevel=0.05)                                       # weight
+
+
+def sandwich(k):
+    k.box((1.0, 0.9, 0.14), (0, 0, 0.07), "#e9b872", rough=0.7, bevel=0.05)
+    k.box((1.05, 0.95, 0.06), (0, 0, 0.17), "#4ade80", rough=0.6, bevel=0.02)                         # lettuce
+    k.box((0.96, 0.86, 0.06), (0, 0, 0.23), "#f87171", rough=0.5, bevel=0.02)                         # ham
+    k.box((0.98, 0.88, 0.05), (0, 0, 0.28), "#fde047", rough=0.5, bevel=0.01)                         # cheese
+    k.box((1.0, 0.9, 0.14), (0, 0, 0.37), "#e9b872", rough=0.7, bevel=0.05)
+
+
+def ice_cream(k):
+    k.cyl(0.04, 0.8, (0, 0, 0.4), "#d6a35c", r2=0.27, rough=0.7, sides=16, bevel=0.0)                # cone
+    k.sphere(0.3, (0, 0, 0.95), "#fbcfe8", rough=0.4)
+    k.sphere(0.26, (0, 0, 1.22), "#fef3c7", rough=0.4)
+    k.sphere(0.06, (0, 0, 1.5), "#dc2626", rough=0.3)
+
+
+def donut(k):
+    k.torus(0.28, 0.13, (0, 0, 0.13), "#d6a35c", rough=0.6)
+    k.torus(0.28, 0.12, (0, 0, 0.17), "#f472b6", rough=0.35)
+
+
+def apple(k):
+    k.sphere(0.3, (0, 0, 0.3), "#dc2626", scale=(1, 1, 0.92), rough=0.3)
+    k.cyl(0.03, 0.16, (0, 0, 0.62), "#5b3a1e", bevel=0.0, sides=8)
+    k.sphere(0.08, (0.08, 0, 0.62), "#16a34a", scale=(1.6, 0.5, 0.6), rough=0.5)
+
+
+def book(k):
+    k.box((1.2, 0.3, 1.5), (0, 0, 0.75), "#2563eb", rough=0.6, bevel=0.04)
+    k.box((1.1, 0.26, 1.44), (0.06, 0, 0.75), "#f8fafc", rough=0.8, bevel=0.01)                       # pages
+    k.box((0.7, 0.32, 0.25), (0, 0, 1.05), "#facc15", rough=0.5, bevel=0.01)                          # title band
+
+
+def flower(k):
+    k.cyl(0.04, 1.1, (0, 0, 0.55), "#16a34a", bevel=0.0, sides=8)
+    k.sphere(0.12, (0.12, 0, 0.55), "#22c55e", scale=(1.8, 0.4, 0.8), rough=0.5)                    # leaf
+    for i in range(6):
+        a = 2 * math.pi * i / 6
+        k.sphere(0.13, (0.15 * math.cos(a), 0.15 * math.sin(a), 1.25), "#f472b6", scale=(1, 1, 0.5), rough=0.4)
+    k.sphere(0.1, (0, 0, 1.27), "#facc15", rough=0.4)
+
+
+def placeholder(k, s=1.6):
+    """Stand-in for a prop the library does not have (the check names it): a bright crate with a question mark."""
+    k.box((s, s, s), (0, 0, s / 2), "#f59e0b", rough=0.55, bevel=0.06)
+    k.box((s * 0.22, s * 0.04, s * 0.34), (0, s / 2 + 0.01, s * 0.62), "#111827", bevel=0.0)
+    k.box((s * 0.16, s * 0.04, s * 0.14), (0, s / 2 + 0.01, s * 0.24), "#111827", bevel=0.0)
+
+
+def placeholder_hand(k):
+    placeholder(k, 0.8)
+
+
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller trophy mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
     "swing_set bleachers stairs marker pool_noodle oven_mitt mailbag microphone soccer_ball cereal_bowl wedding_arch "
     "rocking_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "
-    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon").split()}
+    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon cake cake_slice cupcake "
+    "birthday_cake gift gift_pile balloon balloon_bunch sandwich ice_cream donut apple book flower placeholder "
+    "placeholder_hand").split()}
 
 
 def build(name, parent=None):

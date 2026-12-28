@@ -65,10 +65,20 @@
   "worried"
  ],
  "hand_items": [
+  "apple",
+  "balloon",
+  "book",
+  "cake",
+  "cake_slice",
   "camera",
   "controller",
   "cookie",
+  "cupcake",
+  "donut",
+  "flower",
+  "gift",
   "homework",
+  "ice_cream",
   "knife",
   "mailbag",
   "map_paper",
@@ -81,6 +91,7 @@
   "pizza_slice",
   "pool_noodle",
   "remote",
+  "sandwich",
   "soda",
   "ticket",
   "toothbrush",
@@ -1100,10 +1111,67 @@
     "verb:run",
     "prop:finish_ribbon"
    ]
+  ],
+  [
+   [
+    "cake",
+    "cakes",
+    "cupcake",
+    "cupcakes"
+   ],
+   [
+    "held:cake",
+    "held:cake_slice",
+    "held:cupcake",
+    "prop:birthday_cake",
+    "prop:cake",
+    "prop:cupcake",
+    "prop:cake_slice"
+   ]
+  ],
+  [
+   [
+    "gift",
+    "gifts",
+    "present",
+    "presents"
+   ],
+   [
+    "held:gift",
+    "prop:gift",
+    "prop:gift_pile"
+   ]
+  ],
+  [
+   [
+    "balloon",
+    "balloons"
+   ],
+   [
+    "held:balloon",
+    "prop:balloon",
+    "prop:balloon_bunch"
+   ]
+  ],
+  [
+   [
+    "clap",
+    "claps",
+    "clapped",
+    "clapping",
+    "applaud",
+    "applauds",
+    "applauded"
+   ],
+   [
+    "verb:clap"
+   ]
   ]
  ],
  "placed_props": [
+  "balloon_bunch",
   "bike",
+  "birthday_cake",
   "bleachers",
   "cereal_bowl",
   "console",
@@ -1112,6 +1180,7 @@
   "exam_bed",
   "fallen_slab",
   "finish_ribbon",
+  "gift_pile",
   "homework_desk",
   "jungle_gym",
   "lamp",
@@ -1335,10 +1404,11 @@
   "backwards": "dist (steps back in surprise)",
   "bug": "to 1 spots|2 antennae|3 wings",
   "carry": "to [x,y] (walks with arms full)",
+  "clap": "n 1-5 (claps hands in front of the chest)",
   "cure": "(bug spots/antennae/wings go away)",
   "draw": "on role",
   "drop": "height (the PERSON falls out of the sky; not dropping an object)",
-  "eat": "item cookie|pizza_slice",
+  "eat": "item cookie|pizza_slice|cake_slice|cupcake|sandwich|ice_cream|donut|apple",
   "face": "face (changes expression)",
   "fall": "face, direction 1|-1 (the impact lands on the covered word)",
   "fall_back": "(falls flat on their back)",

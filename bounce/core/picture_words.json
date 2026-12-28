@@ -997,6 +997,61 @@
     "verb:run",
     "prop:finish_ribbon"
    ]
+  },
+  {
+   "words": [
+    "cake",
+    "cakes",
+    "cupcake",
+    "cupcakes"
+   ],
+   "need": [
+    "held:cake",
+    "held:cake_slice",
+    "held:cupcake",
+    "prop:birthday_cake",
+    "prop:cake",
+    "prop:cupcake",
+    "prop:cake_slice"
+   ]
+  },
+  {
+   "words": [
+    "gift",
+    "gifts",
+    "present",
+    "presents"
+   ],
+   "need": [
+    "held:gift",
+    "prop:gift",
+    "prop:gift_pile"
+   ]
+  },
+  {
+   "words": [
+    "balloon",
+    "balloons"
+   ],
+   "need": [
+    "held:balloon",
+    "prop:balloon",
+    "prop:balloon_bunch"
+   ]
+  },
+  {
+   "words": [
+    "clap",
+    "claps",
+    "clapped",
+    "clapping",
+    "applaud",
+    "applauds",
+    "applauded"
+   ],
+   "need": [
+    "verb:clap"
+   ]
   }
  ]
 }

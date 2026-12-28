@@ -62,6 +62,7 @@ import sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 B = os.path.join(ROOT, "bounce")
 sys.path[:0] = [ROOT, os.path.join(B, "core"), os.path.join(B, "moves"), os.path.join(B, "camera"), os.path.join(B, "tools")]
+import propinfo  # noqa: E402
 
 ARC = ["start", "problem", "loophole", "solution", "ending"]
 CAMERAS = ["wide", "medium", "close"]
@@ -79,11 +80,11 @@ VERB_ARGS = {
     "jump": "height, dx, dy", "hop": "(small happy hop)", "fly": "h 3-6 (hovers up)", "land": "(lands after fly)", "pose": "pose, face (body pose)",
     "face": "face (changes expression)", "look": "turn (looks left/right)", "nod": "(nods yes)", "shock": "(gasp, arms up)", "wave": "(waves hello)", "point": "xy [x,y]",
     "turn": "yaw (turns to face a way)", "hide": "(the person disappears; show brings them back)", "show": "(reappears after hide)", "vanish": "(poof of sparkles, gone)", "sit": "on chair1-5|bench1-4|bed|floor",
-    "stand": "(stands up after sit)", "sleep": "(bedroom bed)", "lie": "(lies down)", "eat": "item cookie|pizza_slice", "hold": "item (hand item)",
+    "stand": "(stands up after sit)", "sleep": "(bedroom bed)", "lie": "(lies down)", "eat": "item cookie|pizza_slice|cake_slice|cupcake|sandwich|ice_cream|donut|apple", "hold": "item (hand item)",
     "give": "to role, item", "hug": "to role", "high_five": "to role", "selfie": "(holds up a phone)",
     "photo": "target role", "ride": "to [x,y] (bike)", "turkey": "(the person poofs into a turkey)",
     "unturkey": "(turns back from a turkey)", "bug": "to 1 spots|2 antennae|3 wings", "cure": "(bug spots/antennae/wings go away)", "draw": "on role",
-    "scoop": "target role (lifts them up)",
+    "scoop": "target role (lifts them up)", "clap": "n 1-5 (claps hands in front of the chest)",
 }
 NOT_FOR_AGENTS = {"alive", "sfx", "loop", "rock_race"}       # internal / needs special set-up
 ARG_KEYS = ("to", "face", "direction", "height", "dx", "dy", "h", "pose", "turn", "xy", "yaw", "on", "item", "target",
@@ -148,8 +149,9 @@ def caps():
     for grp in re.findall(r"verb in \(([^)]*)\)", body):
         verbs |= set(re.findall(r'"([a-z_]+)"', grp))
     verbs -= NOT_FOR_AGENTS
-    hand = sorted(getattr(propinfo, "HAND", []))
-    placed = sorted(k for k in propinfo.PROPS if k not in hand)
+    internal = set(getattr(propinfo, "INTERNAL", ()))          # placeholder stand-ins: the engine's own, never planned
+    hand = sorted(k for k in getattr(propinfo, "HAND", []) if k not in internal)
+    placed = sorted(k for k in propinfo.PROPS if k not in hand and k not in internal)
     faces_dir = os.path.join(ROOT, "assets", "generated", "faces_classic")
     faces = sorted(os.path.splitext(f)[0] for f in os.listdir(faces_dir) if f.endswith(".png")) if os.path.isdir(faces_dir) else []
     avatars = sorted(os.path.basename(p) for p in glob.glob(os.path.join(ROOT, "assets", "avatars_classic", "*")) if os.path.isdir(p))
@@ -430,7 +432,8 @@ def check(shot, cp=None, unavailable=()):
                     add(li, bi, "arg", "director", "line %d beat %d: %s needs %s = a cast role" % (li, bi, v, ROLE_ARGS[v]))
                 elif tg:
                     roles.add(tg)
-            if v in ("eat", "hold", "give") and sb.get("item") and sb["item"] not in cp["hand_items"]:
+            if v in ("eat", "hold", "give") and sb.get("item") and sb["item"] not in cp["hand_items"] and \
+                    propinfo.canon(sb["item"], hand=True) not in cp["hand_items"]:
                 add(li, bi, "arg", "director", "line %d beat %d: %r is not a hand item (%s)" % (li, bi, sb["item"], ", ".join(cp["hand_items"])))
             if v == "sleep" and L.get("set") != "bedroom":
                 add(li, bi, "arg", "director", "line %d beat %d: sleep needs the bedroom set (use lie elsewhere)" % (li, bi))
@@ -682,7 +685,8 @@ def compile_shot(shot, timings=None, cp=None):
                 d.setdefault("on", "bed")
             if v in ("eat", "hold"):
                 d["item"] = d.get("item") if d.get("item") in cp["hand_items"] else ("cookie" if v == "eat" else "phone")
-                if v == "eat" and d["item"] not in ("cookie", "pizza_slice"):
+                if v == "eat" and d["item"] not in ("cookie", "pizza_slice", "cake_slice", "cupcake", "sandwich", "ice_cream",
+                                                    "donut", "apple"):
                     d["item"] = "cookie"
                 if v == "eat":
                     b["do"].append({"who": who, "do": "hold", "item": d["item"], "at": at})

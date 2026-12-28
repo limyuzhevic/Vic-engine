@@ -73,6 +73,7 @@ ACTION_KEYWORDS = [
  (("sit","sat"),"sit"),(("eat","bite","taste","chew"),"eat"),
  (("hide","hidden","disappear","gone"),"hide"),(("appear","pop","pops","arrive"),"pop"),
  (("shock","surprise","gasp","scream"),"shock"),(("laugh","giggle","smile"),"wave"),
+ (("clap","applau"),"clap"),(("high-five","high-fiv","highfive"),"high_five"),
 ]
 def _pick_set(text, hint=None):
     if hint:
@@ -101,17 +102,96 @@ def _pick_cast(text, hint=None):
         if len(cast)>=3: break
         if fallback not in cast: cast.append(fallback)
     return cast[:4]
+NAME_STOP = {"in", "then", "but", "so", "now", "the", "a", "an", "he", "she", "they", "it", "when", "every", "everyone",
+             "this", "that", "one", "after", "at", "on", "his", "her", "if", "and", "soon", "finally", "today", "later",
+             "suddenly", "because", "while", "once", "until", "even", "there", "their", "we", "you", "i", "my", "our",
+             "nobody", "everybody", "someone", "no", "yes", "oh", "wow", "instead", "meanwhile", "also", "next", "first",
+             "town", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "christmas"}
+NAME_AVATARS = ["kai", "zoe", "theo", "lily", "jax", "nora", "remy", "skye", "ben", "ivy", "dex", "tess"]
+EAT_ITEMS = ("cookie", "pizza_slice", "cake_slice", "cupcake", "sandwich", "ice_cream", "donut", "apple")
+DROP_WORDS = ("drop", "drops", "dropped", "fall", "falls", "fell", "falling", "land", "lands", "landed", "crash",
+              "crashes", "crashed", "slam", "slams", "slammed", "crush", "crushes", "crushed", "rain", "rains")
+HOLD_WORDS = ("hold", "holds", "held", "holding", "carry", "carries", "carried", "got", "gets", "get", "grab", "grabs",
+              "grabbed", "lift", "lifts", "lifted", "win", "wins", "won", "eats", "eat", "ate", "eating", "free")
+
+
+def _story_names(text):
+    """Capitalised names in the script that are not avatars ("Leo") -> [name] in order of first use."""
+    out = []
+    for sent in re.findall(r"[^.!?]+[.!?\"]*", text):
+        toks = re.findall(r"[A-Za-z']+", sent)
+        for j, w in enumerate(toks):
+            lw = w.lower().strip("'")
+            if not w[:1].isupper() or lw in NAME_STOP or lw in AVATARS or len(lw) < 3 or lw.endswith("'s"):
+                continue
+            if j == 0 and not re.search(r"(?<![.!?]\s)\b%s\b" % re.escape(w), text[1:]):
+                pass                                   # sentence-initial: still a name unless it is a stop word
+            if lw not in out:
+                out.append(lw)
+    return out
+
+
+def _word_at(words, keys):
+    for j, w in enumerate(words):
+        lw = re.sub(r"[^a-z\-']", "", w.lower())
+        if any(lw.startswith(k) for k in keys):
+            return j
+    return None
+
+
+def _story_props(sent):
+    """Story objects in one sentence that the prop library can show -> [(word index, word, hand item, placed prop)]."""
+    if os.path.join(B, "core") not in sys.path:
+        sys.path.insert(0, os.path.join(B, "core"))
+    import propinfo
+    out = []
+    words = sent.split()
+    for j, w in enumerate(words):
+        lw = re.sub(r"[^a-z]", "", w.lower())
+        if not lw or (lw not in propinfo.ALIASES and (lw not in propinfo.PROPS or lw in propinfo.INTERNAL)):
+            continue
+        prev = " ".join(re.sub(r"[^a-z\-]", "", x.lower()) for x in words[max(0, j - 3):j])
+        hand = propinfo.canon(prev + " " + lw, hand=True)
+        placed = propinfo.canon(prev + " " + lw, hand=False)
+        if propinfo.is_placeholder(hand) and propinfo.is_placeholder(placed):
+            continue
+        if not any(o[1] == lw for o in out):
+            out.append((j, lw, hand, placed))
+    return out
+
+
 def auto_stage(text, set_hint=None, cast_hint=None):
     """Deterministic director: real cast, real set, placed actors, actions
-    from the words of THIS script. Different script -> different plan."""
+    from the words of THIS script. Different script -> different plan.
+    2026-12-28: the story's own named characters ("Leo") get an avatar each and are the ones on screen, and the
+    story's key objects ("a giant birthday cake drops") are shown with built-in props (dropping on the word)."""
     sents=[x.strip() for x in re.findall(r"[^.!?]+[.!?\"]*",text) if x.strip()]
-    cast=_pick_cast(text,cast_hint)
+    names=_story_names(text)
+    avatars=_pick_cast(text,cast_hint)
+    roles={}
+    free=[a for a in NAME_AVATARS if a not in avatars]
+    for nm in names[:3]:
+        roles[nm]=free.pop(0) if free else "kai"
+    for av in avatars:
+        if len(roles)>=4: break
+        if av not in roles: roles[av]=av
+    cast=list(roles)
     base_set=_pick_set(text,set_hint)
     spots=[(-3.2,0.5,55),(3.2,0.5,-55),(0,2.2,0),(-1.6,3.4,25)]
     beats=[]
+    last=[cast[0]]
     for i,sent in enumerate(sents):
         low=sent.lower(); words=sent.split()
-        present=[c for c in cast if c.replace("_"," ") in low or c in low] or cast[:3]
+        lw=re.findall(r"[a-z']+",low)
+        present=[c for c in cast if re.search(r"\b%s\b"%re.escape(c.replace("_"," ")),low) or re.search(r"\b%s\b"%re.escape(c),low)]
+        if not present and any(p in lw for p in ("he","she","him","her","they","them","his")):
+            present=list(last)
+        if not present:
+            present=[c for c in cast if c in names][:1] or cast[:1]
+        for c in cast:                                # a second person to react, when the cast has one
+            if len(present)>=2: break
+            if c not in present: present.append(c)
+        last=present[:1]
         place={c:list(spots[j%len(spots)]) for j,c in enumerate(present)}
         do=[]
         # hook: big motion in first second, every video
@@ -119,26 +199,51 @@ def auto_stage(text, set_hint=None, cast_hint=None):
             do.append({"who":present[0],"do":"run","to":[spots[0][0]+2.6,0.5],"at":0})
             if len(present)>1: do.append({"who":present[1],"do":"wave","at":"w2"})
         for keys,verb in ACTION_KEYWORDS:
-            for k in keys:
-                if k in low:
-                    wi=max(0,min(len(words)-1,low.find(k)//6))
-                    act={"who":present[0],"do":verb,"at":f"w{wi}"}
-                    if verb=="run": act["to"]=[place[present[0]][0]+2.5,0.5]
-                    if verb=="walk": act["to"]=[place[present[0]][0]+1.8,1.2]
-                    if verb=="point" and len(present)>1: act["xy"]=place[present[1]][:2]
-                    if verb=="eat": act["item"]="pizza"
-                    if verb=="sleep": act["on"]="bed"
-                    if verb=="sit": act["on"]="bench"
-                    do.append(act)
-                    if len(present)>1 and verb in ("fall","jump","pop"):
-                        do.append({"who":present[1],"do":"shock","at":f"w{wi}"})
-                    break
+            wi=_word_at(words,keys)
+            if wi is None:
+                continue
+            act={"who":present[0],"do":verb,"at":f"w{wi}"}
+            if verb=="run": act["to"]=[place[present[0]][0]+2.5,0.5]
+            if verb=="walk": act["to"]=[place[present[0]][0]+1.8,1.2]
+            if verb=="point" and len(present)>1: act["xy"]=place[present[1]][:2]
+            if verb=="eat":
+                foods=[{"cake":"cake_slice"}.get(h,h) for _j,_w,h,_p in _story_props(sent)]
+                foods=[f for f in foods if f in EAT_ITEMS]
+                act["item"]=foods[0] if foods else ("pizza_slice" if "pizza" in low else "cookie")
+            if verb=="sleep": act["on"]="bed"
+            if verb=="sit": act["on"]="bench"
+            if verb=="high_five":
+                if len(present)<2: continue
+                act["to"]=present[1]
+            do.append(act)
+            if len(present)>1 and verb in ("fall","jump","pop","clap"):
+                do.append({"who":present[1],"do":"shock" if verb!="clap" else "face","face":"happy","at":f"w{wi}"} if verb=="clap"
+                          else {"who":present[1],"do":"shock","at":f"w{wi}"})
+        props=[]
+        held=False
+        for j,word,hand,placed in _story_props(sent):
+            drop=_word_at(words[j:],DROP_WORDS)
+            if drop is None:
+                k0=_word_at(words,DROP_WORDS)
+                drop=None if k0 is None or abs(k0-j)>8 else k0-j
+            if drop is not None and not placed.startswith("placeholder"):
+                x=place[present[0]][0]+(2.4 if place[present[0]][0]<=0 else -2.4)
+                props.append({"prop":placed,"name":word,"pos":[x,-0.6,0],"yaw":0,
+                              "anim":[{"type":"drop","at":f"w{min(len(words)-1,j+drop)}","height":9}]})
+            elif not held and not hand.startswith("placeholder") and (_word_at(words,HOLD_WORDS) is not None or placed==hand):
+                if not any(d["do"] in ("hold","eat","give") for d in do):
+                    do.append({"who":present[0],"do":"hold","item":hand,"at":f"w{max(0,j-1)}"})
+                    held=True
+            elif not placed.startswith("placeholder"):
+                x=place[present[0]][0]+(2.4 if place[present[0]][0]<=0 else -2.4)
+                props.append({"prop":placed,"name":word,"pos":[x,-0.6,0],"yaw":0,"show":f"w{j}"})
         if not do:
             do.append({"who":present[0],"do":"wave" if i%2 else "hop","at":"w1"})
             if len(present)>1: do.append({"who":present[1],"do":"face","face":"happy" if i%2 else "shock","at":"w2"})
-        beats.append({"text":sent,"set":_pick_set(sent,set_hint) if i else base_set,
-                      "place":place,"do":do,"life":[2,1]})
-    return {"cast":{c:c for c in cast},"beats":beats,
+        bt={"text":sent,"set":_pick_set(sent,set_hint) if i else base_set,"place":place,"do":do,"life":[2,1]}
+        if props: bt["props"]=props
+        beats.append(bt)
+    return {"cast":roles,"beats":beats,
             "auto_staged":True,"script_sha":hashlib.sha256(text.encode()).hexdigest()[:16]}
 
 
@@ -263,9 +368,12 @@ def cmd_check(a):
             for x in warn:
                 print("beat %2d picture warning: %s" % (i, x))
         for i, b in enumerate(json.load(open(pp, encoding="utf8")).get("beats", [])):
-            for x in picture_check.unknown_props(b):     # unknown held/placed prop: a problem, never a crash
-                bad += 1
-                print("beat %2d PROP: %s" % (i, x))
+            for kind, x in picture_check.prop_report(b):  # never a crash: nearest built-in prop or a placeholder
+                if kind == "placeholder":
+                    bad += 1                              # soft problem: renders a crate, the director should fix it
+                    print("beat %2d PLACEHOLDER: %s" % (i, x))
+                else:
+                    print("beat %2d prop substitute: %s" % (i, x))
     crashed = []
     for i, seg in enumerate(st.SEGMENTS):
         name, t0, t1, set_name = seg[:4]

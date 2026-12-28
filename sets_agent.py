@@ -648,6 +648,57 @@ def place(plan, item, aid, meta):
     return placed
 
 
+def builtin_for(item):
+    """A need the engine's own prop library already covers ("birthday cake" -> birthday_cake) -> prop name, else None.
+    Built-in props need no Roblox key and no download, so they are used before any search (2026-12-28: every Roblox
+    fetch of a cake failed, the cake was skipped and never appeared on screen)."""
+    import propinfo
+    for nm in (item.get("name"), item.get("query")):
+        if not nm:
+            continue
+        p = propinfo.canon(nm, hand=False)
+        if not propinfo.is_placeholder(p):
+            return p
+    return None
+
+
+def place_builtin(plan, item, prop):
+    """Place a built-in library prop for every use of a need (same placement + animation rules as models)."""
+    import propinfo
+    sz = propinfo.size(prop)
+    height = max(0.5, min(40.0, float(item.get("height") or sz[2])))
+    scale = round(max(0.3, min(4.0, height / max(sz[2], 1e-3))), 3)
+    width = max(sz[0], sz[1]) * scale
+    placed = []
+    for u in item.get("uses") or []:
+        try:
+            bi = int(u.get("beat"))
+        except (TypeError, ValueError):
+            continue
+        if not 0 <= bi < len(plan["beats"]):
+            continue
+        b = plan["beats"][bi]
+        nwords = max(1, len(b.get("text", "").split()))
+        x, y = place_pos(b, u.get("pos") or [4, -2], height, width)
+        yaw = max(-180.0, min(180.0, float(u.get("yaw", 0) or 0)))
+        pr = {"prop": prop, "name": str(item.get("name") or prop)[:32], "pos": [x, y, 0], "yaw": yaw, "scale": scale,
+              "sets_agent": True, "footprint": round(width, 2)}
+        for kk in ("show", "hide"):
+            if u.get(kk) is not None:
+                pr[kk] = _fmt(*_clamp_word(u[kk], nwords))
+        path = compile_anim([x, y, yaw, 0.0, 0.0, scale], u.get("anim"), nwords)
+        an = [a.get("type") for a in (u.get("anim") or []) if isinstance(a, dict) and a.get("type")]
+        if an:
+            pr["anims"] = an
+        if path:
+            for kp in path:
+                kp[1], kp[2] = place_pos({"set": b.get("set"), "place": {}}, [kp[1], kp[2]], height, width)
+            pr["path"] = path
+        b.setdefault("props", []).append(pr)
+        placed.append({"beat": bi, "pos": [x, y], "yaw": yaw, "scale": scale, "animated": bool(path), "builtin": prop})
+    return placed
+
+
 def _actor_spots(beat):
     """Every spot an actor stands on or moves to in the beat."""
     pts = [tuple(v[:2]) for v in (beat.get("place") or {}).values()]
@@ -847,6 +898,14 @@ def run(plan_path, out_path=None, dry=False, need=None):
         t = time.time()
         q = str(item.get("query") or item.get("name"))[:60]
         got = None
+        bi_prop = builtin_for(item)                                             # 0) the engine's own prop library
+        if bi_prop:
+            placed = [] if dry else place_builtin(plan, item, bi_prop)
+            changed = changed or bool(placed)
+            report["fetched"].append(dict(name=item.get("name"), query=q, search="built-in", builtin=bi_prop,
+                                          placed=placed))
+            log("%r: built-in prop %s (no download) -> %s" % (q, bi_prop, ", ".join("beat %d" % p["beat"] for p in placed)))
+            continue
         for cand in ([] if dry else library_candidates(item, q))[:MAX_TRIES]:   # 1) what we already have
             t1 = time.time()
             try:
@@ -925,7 +984,7 @@ def run(plan_path, out_path=None, dry=False, need=None):
             for f in report["fetched"]:                  # report where things ended up after the check
                 for pl in f.get("placed", []):
                     for pr in plan["beats"][pl["beat"]].get("props", []):
-                        if pr.get("model") == f["asset_id"] and pr.get("sets_agent"):
+                        if f.get("asset_id") and pr.get("model") == f["asset_id"] and pr.get("sets_agent"):
                             pl["pos"] = pr["pos"][:2]
             report["timings"]["engine_check_s"] = round(time.time() - t, 1)
         log("plan written: %s" % os.path.relpath(os.path.abspath(target), ROOT))

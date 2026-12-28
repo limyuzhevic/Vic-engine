@@ -432,11 +432,24 @@ def sink_to(a, t, depth, dur=0.35):
         girth_to(a, t, depth / GIRTH_AT, dur)            # heavier = bigger belly (and back when lifted)
 
 
+def _prop_anim_path(pr, b):
+    """Library prop "anim" list (drop / hop / rise / move / spin / bob / grow / shake) -> path keys (word cues), using
+    the same compiler as the sets agent's model props."""
+    if os.path.dirname(B) not in sys.path:
+        sys.path.append(os.path.dirname(B))
+    import sets_agent
+    x, y, z = (list(pr.get("pos", [0, 0, 0])) + [0.0, 0.0])[:3]
+    return sets_agent.compile_anim([x, y, pr.get("yaw", 0), z, 0.0, pr.get("scale", 1.0)], pr["anim"],
+                                   max(1, len(b.get("text", "").split()))) or None
+
+
 def hold_item(a, item, t0, t1):
-    if item not in ("phone", "camera") and not propinfo.known(item):
-        # unknown hand item: skip it (make_video.py check reports it as a PROP problem) instead of crashing later
-        print("plan_story: skipped unknown held item %r" % item, file=sys.stderr)
-        return
+    if item not in ("phone", "camera") and (not propinfo.known(item) or item not in propinfo.HAND):
+        # not a built-in hand item: the nearest built-in one ("birthday cake" -> cake), else a placeholder crate
+        # (make_video.py check names it), never a crash and never the whole plan dropped to the auto-plan
+        new = propinfo.canon(item, hand=True)
+        print("plan_story: held item %r -> %r" % (item, new), file=sys.stderr)
+        item = new
     if not hasattr(a, "held"):
         a.held = []
     a.held.append([item, round(t0, 3), round(t1, 3)])
@@ -551,6 +564,8 @@ def build_beat(plan, i):
             reactions.append((t, a))
         elif verb == "wave":
             A.wave(a, t, side=d.get("side", "r"), face=d.get("face", "happy"))
+        elif verb == "clap":
+            A.clap(a, t, n=int(d.get("n", 3)), face=d.get("face", "happy"))
         elif verb == "point":
             A.point(a, t, at_xy=tuple(d.get("xy", (0.0, 8.0))), face=d.get("face"))
         elif verb == "face":
@@ -833,9 +848,12 @@ def build_beat(plan, i):
             S.props.append(lp)
             continue
         if pr.get("prop"):                           # prop library: {"prop": "cookie_jar", "on": "dining_table", "x"}
-            if not propinfo.known(pr["prop"]):       # unknown prop: skipped here, reported by check as a PROP problem
-                print("plan_story: skipped unknown prop %r" % pr["prop"], file=sys.stderr)
-                continue
+            if not propinfo.known(pr["prop"]):       # not built in: nearest built-in prop or a placeholder (check names it)
+                new = propinfo.canon(pr["prop"], hand=False)
+                print("plan_story: prop %r -> %r" % (pr["prop"], new), file=sys.stderr)
+                pr = dict(pr, prop=new, name=pr.get("name") or pr["prop"])
+            if pr.get("anim") and not pr.get("path"):    # {"anim": [{"type": "drop", "at": "w5", "height": 8}]} like
+                pr = dict(pr, path=_prop_anim_path(pr, b))   # sets-agent models: "the cake drops" is staged
             if pr.get("on"):
                 px, py, pz = propinfo.place_on(b.get("set", "baseplate"), pr["on"], pr.get("x"), pr.get("y"))
             else:

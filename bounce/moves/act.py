@@ -320,6 +320,22 @@ def wave(a, t, side="r", n=2, face="happy", scene=None):
     return end
 
 
+def clap(a, t, n=3, face="happy", scene=None):
+    """Clap hands n times: both arms up in front at chest height (2 fr), hands meet and part every 6 fr
+    (raise + = arms in, - = out), then back to rest. Returns the key end."""
+    if face:
+        a.face(t, face)
+    t += F
+    a.move(t, 2 * F, {"arms.swing": (88, 88), "arms.twist": (0, 0), "arms.raise": (-14, -14), "head.nod": -4})
+    tt = t + 3 * F
+    for _ in range(max(1, n)):
+        a.move(tt, 2 * F, {"arms.raise": (11, 11)}, ease="out")                 # hands together
+        a.move(tt + 3 * F, 2 * F, {"arms.raise": (-14, -14)}, ease="smooth")    # apart
+        tt += 6 * F
+    a.move(tt, 3 * F, {"arms.swing": (0, 0), "arms.raise": (4, 4), "head.nod": 0}, ease="smooth")
+    return tt + 3 * F
+
+
 def shock(a, t, face="shock", scene=None):
     """Shock (Kid f372-381, face swap f373.5 = t): body keys start 1 fr BEFORE t (the spring delays them ~1 fr,
     so the visible sink starts at t). Visible: sink ~0.22 stud bottom ~t+1.5..2 with the arms swung down/out

@@ -15,7 +15,7 @@ VOCAB = json.load(open(os.path.join(HERE, "..", "core", "picture_words.json"), e
 import sys  # noqa: E402
 sys.path.insert(0, os.path.join(HERE, "..", "core"))
 import propinfo  # noqa: E402
-RENDERABLE_HELD = set(propinfo.HAND)            # hand items the renderer builds (proplib + phone/camera)
+RENDERABLE_HELD = set(propinfo.HAND) | {"phone", "camera"}            # hand items the renderer builds (proplib + phone/camera)
 
 
 def _evidence(b):
@@ -28,7 +28,9 @@ def _evidence(b):
                 ev.add("model:" + nm.lower())
         if p.get("prop") in ("homework", "homework_desk"):
             ev.add("prop:homework")
-        for an in p.get("anims") or []:                  # an object that drops / hops / rises on screen (shot plan,
+        if p.get("prop") and not p.get("model"):
+            ev.add("prop:" + propinfo.canon(p["prop"], hand=False))
+        for an in (p.get("anims") or []) + [a.get("type") for a in (p.get("anim") or []) if isinstance(a, dict)]:                  # an object that drops / hops / rises on screen (shot plan,
             ev.add("verb:" + {"hop": "jump", "rise": "fly"}.get(an, an))   # sets agent): "the trophy fell" is staged
             if an == "hop":
                 ev.add("verb:hop")
@@ -37,6 +39,7 @@ def _evidence(b):
         ev.add("verb:" + str(v))
         if v == "hold":
             ev.add("held:" + d.get("item", "phone"))
+            ev.add("held:" + propinfo.canon(d.get("item", "phone"), hand=True))
             ev.add("held:*")
         if v == "selfie":
             ev.add("held:phone")
@@ -52,6 +55,7 @@ def _evidence(b):
             ev.update({"verb:lie", "face:sleep"})
         if v in ("eat", "give") and d.get("item"):
             ev.add("held:" + d["item"])
+            ev.add("held:" + propinfo.canon(d["item"], hand=True))
             ev.add("held:*")
         if v == "ride":
             ev.add("prop:bike")
@@ -90,10 +94,18 @@ def _words(text):
     return [w for w in re.findall(r"[a-z][a-z'\-]*", text.lower())]
 
 
+NOUN_BEFORE = {"your", "his", "her", "their", "my", "our", "its", "both", "two", "one", "the", "a", "an", "left", "right",
+               "own", "bare", "raised", "free", "other", "each", "with", "helping", "shake", "clap", "clapping", "claps"}
+
+
 def check_beat(b):
     """-> (missing [(word, need)], waived [(word, why)], warnings [str])"""
     ev = _evidence(b)
-    words = set(_words(b["text"]))
+    wl = _words(b["text"])
+    words = set(wl)
+    for w in ("hand", "hands"):                  # "clap your hands" / "with one hand" = the noun, not "hands it over"
+        if w in words and all(j > 0 and wl[j - 1] in NOUN_BEFORE for j, x in enumerate(wl) if x == w):
+            words.discard(w)
     waive = {k.lower(): v for k, v in (b.get("not_shown") or {}).items()}
     missing, waived, warn = [], [], []
     for e in VOCAB:
@@ -117,23 +129,38 @@ def check_beat(b):
 HELD_VERBS = ("hold", "eat", "give", "photo")
 
 
-def unknown_props(b):
-    """Props / held items in beat `b` that the renderer cannot build -> list of messages. These are PROBLEMS (the
-    plan goes back to the director / sets agent): an unknown name used to crash the check (KeyError) or the render."""
+def prop_report(b):
+    """Props / held items in beat `b` that are not built-in names -> [(kind, message)]. kind "substitute": the engine
+    renders the nearest built-in prop ("birthday cake" -> birthday_cake); kind "placeholder": nothing matches, so a
+    placeholder crate stands in (a soft problem: the check counts it, the render never crashes)."""
     out = []
     for d in b.get("do", []):
         v = d.get("do")
         if v not in HELD_VERBS:
             continue
         item = d.get("item", "camera" if v == "photo" else "phone" if v == "hold" else None)
-        if item is not None and item not in RENDERABLE_HELD:
-            out.append("held item %r (%s) is not a built-in hand item; use one of %s, or place it as a model prop "
-                       "the sets agent fetches" % (item, v, ", ".join(sorted(RENDERABLE_HELD))))
+        if item is None or item in RENDERABLE_HELD:
+            continue
+        new = propinfo.canon(item, hand=True)
+        if propinfo.is_placeholder(new):
+            out.append(("placeholder", "held item %r (%s) is not a built-in hand item: a placeholder crate stands in; use "
+                        "one of %s, or a model the sets agent fetches" % (item, v, ", ".join(sorted(RENDERABLE_HELD - propinfo.INTERNAL)))))
+        else:
+            out.append(("substitute", "held item %r (%s) -> built-in %r" % (item, v, new)))
     for p in b.get("props", []):
         if p.get("prop") and not (p.get("kind") == "model" or p.get("model")) and not propinfo.known(p["prop"]):
-            out.append("prop %r is not in the prop library; use a built-in prop or a model need the sets agent "
-                       "fetches" % p["prop"])
+            new = propinfo.canon(p["prop"], hand=False)
+            if propinfo.is_placeholder(new):
+                out.append(("placeholder", "prop %r is not in the prop library: a placeholder crate stands in; use a "
+                            "built-in prop or a model the sets agent fetches" % p["prop"]))
+            else:
+                out.append(("substitute", "prop %r -> built-in %r" % (p["prop"], new)))
     return out
+
+
+def unknown_props(b):
+    """Messages for props / held items that only a placeholder can stand in for (see prop_report)."""
+    return [m for k, m in prop_report(b) if k == "placeholder"]
 
 
 def check_plan(plan):

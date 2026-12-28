@@ -25,6 +25,19 @@ PROPS = {
     "phone":        dict(size=(0.55, 0.12, 0.95), hand=True),          # built in blender_render._hand_item
     "camera":       dict(size=(1.0, 0.6, 0.65), hand=True),
     "trophy":       dict(size=(1.3, 0.9, 2.0), hand=True),          # gold cup: held up high or stood on a table/floor
+    # common story props (2026-12-28: "a giant birthday cake drops on you" had no cake to show)
+    "cake":         dict(size=(1.3, 1.3, 1.1), hand=True),          # small round cake with candles, held like a tray
+    "cake_slice":   dict(size=(0.8, 1.0, 0.6), hand=True),
+    "cupcake":      dict(size=(0.6, 0.6, 0.8), hand=True),
+    "gift":         dict(size=(1.1, 1.1, 1.1), hand=True),          # wrapped present with a bow
+    "balloon":      dict(size=(1.1, 1.1, 4.2), hand=True, grip=(0.0, 0.0, -1.7)),   # string in the fist, balloon up
+    "sandwich":     dict(size=(1.0, 0.9, 0.45), hand=True),
+    "ice_cream":    dict(size=(0.6, 0.6, 1.4), hand=True),
+    "donut":        dict(size=(0.8, 0.8, 0.3), hand=True),
+    "apple":        dict(size=(0.6, 0.6, 0.7), hand=True),
+    "book":         dict(size=(1.2, 0.3, 1.5), hand=True),
+    "flower":       dict(size=(0.5, 0.5, 1.6), hand=True),
+    "placeholder_hand": dict(size=(0.8, 0.8, 0.8), hand=True, internal=True),   # unknown held item (never planned)
     # table / floor props
     "lamp":         dict(size=(1.4, 1.4, 3.2)),
     "lamp_broken":  dict(size=(3.0, 2.4, 0.6)),
@@ -72,8 +85,67 @@ PROPS = {
     "map_pile":     dict(size=(3.0, 2.0, 0.4)),
     "pizza_box_open": dict(size=(2.4, 2.4, 2.6), hand=True),
     "finish_ribbon": dict(size=(8.4, 0.6, 4.8)),
+    "birthday_cake": dict(size=(2.6, 2.6, 2.9)),                     # big 3-tier cake with candles (drops, gets eaten)
+    "gift_pile":    dict(size=(3.2, 2.4, 1.6)),
+    "balloon_bunch": dict(size=(2.6, 1.6, 6.0)),
+    "placeholder":  dict(size=(1.6, 1.6, 1.6), internal=True),          # unknown placed prop (never planned)
 }
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
+INTERNAL = {k for k, v in PROPS.items() if v.get("internal")}   # stand-ins the engine uses itself; agents never plan them
+
+# Story words -> a built-in prop (2026-12-28). "birthday cake", "five-layer cake", "massive cake", "present"... resolve to
+# a prop the renderer builds instead of crashing the check or forcing the auto-plan fallback.
+ALIASES = {
+    "birthday_cake": "birthday_cake", "wedding_cake": "birthday_cake", "layer_cake": "birthday_cake",
+    "cake": "cake", "cakes": "cake", "slice": "cake_slice", "cake_slice": "cake_slice", "cupcake": "cupcake",
+    "cupcakes": "cupcake", "muffin": "cupcake", "present": "gift", "presents": "gift", "gift": "gift", "gifts": "gift",
+    "gift_box": "gift", "package": "gift", "parcel": "gift", "balloon": "balloon", "balloons": "balloon",
+    "sandwich": "sandwich", "sandwiches": "sandwich", "burger": "sandwich", "hamburger": "sandwich",
+    "ice_cream": "ice_cream", "icecream": "ice_cream", "cone": "ice_cream", "donut": "donut", "doughnut": "donut",
+    "donuts": "donut", "apple": "apple", "apples": "apple", "book": "book", "books": "book", "flower": "flower",
+    "flowers": "flower", "rose": "flower", "pizza": "pizza_slice", "cookies": "cookie", "drink": "soda",
+    "coffee": "mug", "cup": "mug", "lamp": "lamp", "ball": "soccer_ball", "football": "soccer_ball",
+    "notebook": "homework", "paper": "homework", "letter": "homework", "map": "map_paper", "cereal": "cereal_bowl",
+}
+BIG_WORDS = {"giant", "huge", "big", "massive", "enormous", "gigantic", "layer", "tier", "tiered", "birthday", "wedding",
+             "five", "three", "mega", "monster", "pile"}
+HAND_TO_BIG = {"cake": "birthday_cake", "cake_slice": "birthday_cake", "cupcake": "birthday_cake", "gift": "gift_pile",
+               "balloon": "balloon_bunch"}
+BIG_TO_HAND = {"birthday_cake": "cake", "gift_pile": "gift", "balloon_bunch": "balloon"}
+
+
+def canon(name, hand=None):
+    """Any prop / item name from a plan or a story -> a prop the renderer can build (never raises).
+    hand=True: a held item (falls back to a hand-sized version); hand=False: a placed prop (big version when the
+    name says giant/birthday/five-layer...); None: whatever matches. Unknown names -> "placeholder(_hand)"."""
+    k = str(name or "").strip().lower()
+    k = "".join(c if c.isalnum() else "_" for c in k).strip("_")
+    while "__" in k:
+        k = k.replace("__", "_")
+    parts = [x for x in k.split("_") if x]
+    hit = k if k in PROPS and k not in INTERNAL else ALIASES.get(k)
+    if hit is None:
+        for x in reversed(parts):                    # "five_layer_cake" -> cake, "shiny_gold_trophy" -> trophy
+            if x in PROPS and x not in INTERNAL:
+                hit = x
+                break
+            if x in ALIASES:
+                hit = ALIASES[x]
+                break
+    if hit is None:
+        return "placeholder_hand" if hand else "placeholder"
+    big = any(x in BIG_WORDS for x in parts)
+    if hand is False and hit in HAND_TO_BIG and (big or hit == "cake"):
+        hit = HAND_TO_BIG[hit]
+    if hand is True and hit not in HAND:
+        hit = BIG_TO_HAND.get(hit, hit if hit in HAND else "placeholder_hand")
+    if hand is None and big and hit in HAND_TO_BIG:
+        hit = HAND_TO_BIG[hit]
+    return hit
+
+
+def is_placeholder(name):
+    return name in INTERNAL
 
 # Furniture tops per set: name -> (x0, y0, x1, y1, z). A prop "on" one gets z = top and x/y clamped inside.
 SURFACES = {
