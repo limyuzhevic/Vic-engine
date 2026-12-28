@@ -24,6 +24,7 @@ PROPS = {
     "homework":     dict(size=(1.3, 1.7, 0.12), hand=True),
     "phone":        dict(size=(0.55, 0.12, 0.95), hand=True),          # built in blender_render._hand_item
     "camera":       dict(size=(1.0, 0.6, 0.65), hand=True),
+    "trophy":       dict(size=(1.3, 0.9, 2.0), hand=True),          # gold cup: held up high or stood on a table/floor
     # table / floor props
     "lamp":         dict(size=(1.4, 1.4, 3.2)),
     "lamp_broken":  dict(size=(3.0, 2.4, 0.6)),
@@ -121,6 +122,11 @@ def grip(name):
 
 def size(name):
     return PROPS[name]["size"]
+
+
+def known(name):
+    """True when `name` is a prop-library prop the renderer can build (hand items include phone/camera)."""
+    return name in PROPS
 
 
 def place_on(set_name, on, x=None, y=None):

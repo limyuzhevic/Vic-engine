@@ -108,13 +108,32 @@ def check_beat(b):
             waived.append((hit, waive[key]))
         else:
             missing.append((hit, " or ".join(e["need"])))
-    for d in b.get("do", []):
-        if d.get("do") == "hold" and d.get("item", "phone") not in RENDERABLE_HELD:
-            warn.append("held item %r is not built in the renderer yet (only %s)" % (d.get("item"), sorted(RENDERABLE_HELD)))
     for p in b.get("props", []):
         if p.get("name") and not (p.get("prop") or p.get("kind") == "model" or p.get("model")):
             warn.append("prop %r is a plain box (looks like a placeholder)" % p["name"])
     return missing, waived, warn
+
+
+HELD_VERBS = ("hold", "eat", "give", "photo")
+
+
+def unknown_props(b):
+    """Props / held items in beat `b` that the renderer cannot build -> list of messages. These are PROBLEMS (the
+    plan goes back to the director / sets agent): an unknown name used to crash the check (KeyError) or the render."""
+    out = []
+    for d in b.get("do", []):
+        v = d.get("do")
+        if v not in HELD_VERBS:
+            continue
+        item = d.get("item", "camera" if v == "photo" else "phone" if v == "hold" else None)
+        if item is not None and item not in RENDERABLE_HELD:
+            out.append("held item %r (%s) is not a built-in hand item; use one of %s, or place it as a model prop "
+                       "the sets agent fetches" % (item, v, ", ".join(sorted(RENDERABLE_HELD))))
+    for p in b.get("props", []):
+        if p.get("prop") and not (p.get("kind") == "model" or p.get("model")) and not propinfo.known(p["prop"]):
+            out.append("prop %r is not in the prop library; use a built-in prop or a model need the sets agent "
+                       "fetches" % p["prop"])
+    return out
 
 
 def check_plan(plan):

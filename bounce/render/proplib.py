@@ -100,6 +100,20 @@ def controller(k):
     k.box((0.3, 0.12, 0.04), (0, 0.12, 0.33), "#60a5fa", emit=0.8, bevel=0.01)  # light bar
 
 
+def trophy(k):
+    gold, dark = "#f5c242", "#b8860b"
+    k.box((1.0, 0.8, 0.3), (0, 0, 0.15), "#3a2416", bevel=0.06)                 # wooden plinth
+    k.box((0.6, 0.06, 0.16), (0, -0.41, 0.15), dark, rough=0.3, bevel=0.01)      # name plate
+    k.cyl(0.32, 0.12, (0, 0, 0.36), gold, rough=0.25)
+    k.cyl(0.08, 0.5, (0, 0, 0.67), gold, rough=0.25, bevel=0.0)                  # stem
+    k.cyl(0.18, 0.12, (0, 0, 0.95), gold, rough=0.25)
+    k.cyl(0.25, 0.75, (0, 0, 1.38), gold, r2=0.5, rough=0.2)                     # cup
+    k.cyl(0.47, 0.05, (0, 0, 1.76), dark, rough=0.3, bevel=0.0)                  # rim
+    for sx in (-1, 1):
+        k.torus(0.2, 0.05, (sx * 0.5, 0, 1.42), gold, rot=(90, 0, 0), rough=0.25)   # handles
+    k.sphere(0.07, (0.12, -0.35, 1.5), "#fff7cc", rough=0.1, emit=0.6)           # glint
+
+
 def mug(k):
     k.cyl(0.32, 0.8, (0, 0, 0.4), "#f8fafc", sides=24)
     k.cyl(0.27, 0.05, (0, 0, 0.78), "#5b3a1e", bevel=0.0)                       # coffee
@@ -607,7 +621,7 @@ def finish_ribbon(k):
 
 
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
-    "controller mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
+    "controller trophy mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
     "swing_set bleachers stairs marker pool_noodle oven_mitt mailbag microphone soccer_ball cereal_bowl wedding_arch "
     "rocking_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "

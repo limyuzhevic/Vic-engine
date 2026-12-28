@@ -433,6 +433,10 @@ def sink_to(a, t, depth, dur=0.35):
 
 
 def hold_item(a, item, t0, t1):
+    if item not in ("phone", "camera") and not propinfo.known(item):
+        # unknown hand item: skip it (make_video.py check reports it as a PROP problem) instead of crashing later
+        print("plan_story: skipped unknown held item %r" % item, file=sys.stderr)
+        return
     if not hasattr(a, "held"):
         a.held = []
     a.held.append([item, round(t0, 3), round(t1, 3)])
@@ -829,6 +833,9 @@ def build_beat(plan, i):
             S.props.append(lp)
             continue
         if pr.get("prop"):                           # prop library: {"prop": "cookie_jar", "on": "dining_table", "x"}
+            if not propinfo.known(pr["prop"]):       # unknown prop: skipped here, reported by check as a PROP problem
+                print("plan_story: skipped unknown prop %r" % pr["prop"], file=sys.stderr)
+                continue
             if pr.get("on"):
                 px, py, pz = propinfo.place_on(b.get("set", "baseplate"), pr["on"], pr.get("x"), pr.get("y"))
             else:

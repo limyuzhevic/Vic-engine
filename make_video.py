@@ -262,6 +262,10 @@ def cmd_check(a):
                 print("beat %2d picture waiver %r: %s   <- show the user" % (i, word, why))
             for x in warn:
                 print("beat %2d picture warning: %s" % (i, x))
+        for i, b in enumerate(json.load(open(pp, encoding="utf8")).get("beats", [])):
+            for x in picture_check.unknown_props(b):     # unknown held/placed prop: a problem, never a crash
+                bad += 1
+                print("beat %2d PROP: %s" % (i, x))
     crashed = []
     for i, seg in enumerate(st.SEGMENTS):
         name, t0, t1, set_name = seg[:4]

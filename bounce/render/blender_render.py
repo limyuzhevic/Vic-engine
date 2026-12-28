@@ -144,6 +144,9 @@ def _hand_item(kind, arm):
         import proplib
         sys.path.insert(0, os.path.join(os.path.dirname(HERE), "core"))
         import propinfo
+        if kind not in proplib.BUILDERS:          # never crash a render on an unknown item (check reports it)
+            print("blender_render: skipped unknown held item %r" % kind, flush=True)
+            return []
         loc, rot = propinfo.grip(kind)
         root = proplib.build(kind, parent=arm)
         root.location = loc
