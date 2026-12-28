@@ -107,6 +107,7 @@ NAME_STOP = {"in", "then", "but", "so", "now", "the", "a", "an", "he", "she", "t
              "suddenly", "because", "while", "once", "until", "even", "there", "their", "we", "you", "i", "my", "our",
              "nobody", "everybody", "someone", "no", "yes", "oh", "wow", "instead", "meanwhile", "also", "next", "first",
              "town", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "christmas"}
+NAME_HINTS = {"leo": "red"}          # the story agent's knowledge pack: "red (call him Leo)"
 NAME_AVATARS = ["kai", "zoe", "theo", "lily", "jax", "nora", "remy", "skye", "ben", "ivy", "dex", "tess"]
 EAT_ITEMS = ("cookie", "pizza_slice", "cake_slice", "cupcake", "sandwich", "ice_cream", "donut", "apple")
 DROP_WORDS = ("drop", "drops", "dropped", "fall", "falls", "fell", "falling", "land", "lands", "landed", "crash",
@@ -171,7 +172,11 @@ def auto_stage(text, set_hint=None, cast_hint=None):
     roles={}
     free=[a for a in NAME_AVATARS if a not in avatars]
     for nm in names[:3]:
-        roles[nm]=free.pop(0) if free else "kai"
+        hint=NAME_HINTS.get(nm)
+        if hint and hint not in avatars and hint not in roles.values():
+            roles[nm]=hint
+        else:
+            roles[nm]=free.pop(0) if free else "kai"
     for av in avatars:
         if len(roles)>=4: break
         if av not in roles: roles[av]=av

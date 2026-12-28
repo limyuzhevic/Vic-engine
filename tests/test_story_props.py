@@ -71,7 +71,7 @@ try:
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-1500:]
     plan = json.load(open(os.path.join(clip, "plan.json")))
-    assert "leo" in plan["cast"], plan["cast"]
+    assert plan["cast"].get("leo") == "red", plan["cast"]
     assert any("leo" in b["place"] for b in plan["beats"])
     cakes = [p for b in plan["beats"] for p in b.get("props", []) if p.get("prop") == "birthday_cake"]
     assert cakes and any(a.get("type") == "drop" for p in cakes for a in p.get("anim", [])), plan
