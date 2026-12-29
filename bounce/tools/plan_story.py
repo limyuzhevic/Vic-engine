@@ -931,6 +931,18 @@ def build_beat(plan, i):
             crowd.walkers(S, 0.0, dur, n=life[0], seed=11 + i, keep_out=ko, avoid=avoid)
         if life[1]:
             crowd.groups(S, 0.0, dur, n=life[1], seed=61 + i, avoid=avoid)
+    for fx in b.get("fx", []):                       # light effects (set_dresser / story_format, 2026-12-29)
+        t = at(fx.get("at", 0.0))
+        if fx.get("type") == "flicker":              # the lights stutter: three dark flashes, then back
+            for k_, (dt, pk) in enumerate(((0.0, 0.75), (0.18, 0.55), (0.42, 0.8), (0.75, 0.4))):
+                S.effect(t + dt, "flash", color="#000000", half=1.2, peak=pk, frames=4)
+            S.effect(t, "sfx", name="tick", gain=0.5)
+        elif fx.get("type") == "lightning":          # white flash + a second smaller one
+            S.effect(t, "flash", color="#eef2ff", half=2.0, peak=0.85, frames=8)
+            S.effect(t + 0.22, "flash", color="#eef2ff", half=1.5, peak=0.5, frames=6)
+            S.effect(t, "sfx", name="thud", gain=0.9)
+        elif fx.get("type") == "dark":               # the room goes dark for a moment
+            S.effect(t, "flash", color="#000000", half=6.0, peak=0.85, frames=24)
     if b.get("bus") is not None:
         bus_pass(S, at(b["bus"]), direction=b.get("bus_dir", 1))
     for name, tt, g in b.get("sfx", []):

@@ -20,6 +20,8 @@ What it does
  3. Downloads them through Open Cloud asset delivery (legacy-asset:manage, CDN file fetched with gzip) and converts
     them with rbx/model.py -> assets/models/<id>/model.npz (what the Blender renderer loads) + model.glb + model.obj
     (with textures) for other engines (Vic-engine-lite / Three.js).
+ 0. (2026-12-29) Dresses every beat's set with built-in props, mood lighting and animated elements tied to the
+    narrated words (set_dresser.py), then runs the set gate (too few props / no animation / spooky without mood).
  4. Places them in the beats the agent chose ({"model": id, ...} props, scaled to a real height, kept clear of the
     actors) and turns simple animations (move, hop, spin, bob, drop, grow, shake) into prop path keyframes.
 Writes <clip>/sets_report.json (what was needed, found, converted, placed, timings, any API scope gaps) and keeps the
@@ -869,6 +871,14 @@ def remember(item, q, cand, folder, meta, placed, story):
 
 
 # ------------------------------------------------------------------ main
+def _plan_mood(plan):
+    try:
+        import story_format
+        return story_format.FORMATS.get(plan.get("format") or "", {}).get("mood", "day")
+    except Exception:  # noqa: BLE001
+        return "day"
+
+
 def run(plan_path, out_path=None, dry=False, need=None):
     T0 = time.time()
     clip = os.path.dirname(os.path.abspath(plan_path))
@@ -893,9 +903,27 @@ def run(plan_path, out_path=None, dry=False, need=None):
             report["passthrough"] = "agent failed"
             need = []
     report["needed"] = need
-    if not need:
-        log("nothing new needed: plan passes through unchanged")
     changed = False
+    # 2026-12-29 (Vic: "the sets maker is slacking off"): every beat gets a fully dressed set (several props behind
+    # and beside the cast), mood lighting (dark + fog for spooky stories) and animated elements on the narrated words
+    # (doors creak open, chairs rock, things hop/fly/fall, lights flicker). Then the set gate runs; see set_dresser.py.
+    try:
+        import set_dresser
+        mood = plan.get("dressed") or plan.get("mood") or _plan_mood(plan)
+        dressed = [] if dry else set_dresser.dress_plan(plan, mood=mood)
+        if dressed:
+            changed = True
+            for line in dressed:
+                log("dressed " + line)
+        gate = set_dresser.dress_problems(plan)
+        report["dressing"] = {"mood": mood, "added": dressed, "gate": ["beat %d %s" % g for g in gate]}
+        log("set gate: " + ("passed (%d beats, mood %s)" % (len(plan.get("beats", [])), mood) if not gate else
+                            "%d problem(s): %s" % (len(gate), "; ".join("beat %d %s" % g for g in gate[:4]))))
+    except Exception as e:  # noqa: BLE001
+        log("set dresser failed: %s" % scrub(e))
+        report["dressing"] = {"error": scrub(e)}
+    if not need:
+        log("nothing new to fetch")
     for item in need:
         t = time.time()
         q = str(item.get("query") or item.get("name"))[:60]

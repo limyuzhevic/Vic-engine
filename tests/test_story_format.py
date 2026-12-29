@@ -45,4 +45,20 @@ assert any(t.get("style") == "dog" for b in pl["beats"] for t in b.get("turkeys"
 cat = F.catalog()
 json.dumps(cat, default=list)
 assert "disney4" in cat["formats"] and "fly" in cat["events"]
+# set dresser + gate (2026-12-29)
+import set_dresser as SD  # noqa: E402
+bare = {"cast": {"leo": "red"}, "beats": [{"text": "Leo ran to the door and gasped loudly.", "set": "school_hall",
+         "place": {"leo": [0, 0.5, 0]}, "do": [{"who": "leo", "do": "run", "to": [3, 0.5], "at": "w1"},
+                                              {"who": "leo", "do": "shock", "at": "w5"}]}], "dressed": "spooky"}
+assert SD.dress_problems(bare), "an undressed beat must fail the set gate"
+bare.pop("dressed")
+SD.dress_plan(bare, mood="spooky")
+assert not SD.dress_problems(bare), SD.dress_problems(bare)
+b = bare["beats"][0]
+assert len(b["props"]) >= 4 and sum(1 for p in b["props"] if p.get("anim")) >= 2 and b.get("look") and b.get("fx"), b
+assert len({p["anim"][0]["at"] for p in b["props"] if p.get("anim")}) >= 2, "animations spread over the narrated words"
+sp = copy.deepcopy(spec); sp["format"] = "spooky4"
+pl = F.compile_spec(sp)
+assert pl["dressed"] == "spooky" and not SD.dress_problems(pl)
+assert all(bb.get("look") for bb in pl["beats"])
 print("ALL PASSED")

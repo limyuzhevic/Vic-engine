@@ -1525,6 +1525,98 @@
      "turkey",
      "appear"
     ]
+   },
+   "spooky4": {
+    "name": "spooky short Disney movie (kid-safe horror)",
+    "mood": "spooky",
+    "parts": [
+     "opening",
+     "problem",
+     "loophole",
+     "solution"
+    ],
+    "part_beats": {
+     "opening": [
+      1,
+      2
+     ],
+     "problem": [
+      2,
+      3
+     ],
+     "loophole": [
+      1,
+      2
+     ],
+     "solution": [
+      2,
+      3
+     ]
+    },
+    "guide": {
+     "opening": "STARTLE: 'In this town, ...' states a creepy rule and it fires on the hero as a jump-scare on the first line (lights flicker, a door creaks open, something appears/vanishes, the hero falls or floats); a creepy reveal; the hero and what they want are clear",
+     "problem": "tension builds: the spooky rule blocks the hero's want and gets scarier (a monster rises, things fly, the hero gasps, shivers, cries); one clear emotional low",
+     "loophole": "the hero spots the clever twist: a gap in the exact words of the rule (thinks, points, a sign)",
+     "solution": "the hero uses exactly that loophole, the scary thing is beaten or turns friendly, relief and a warm happy ending (cheer, hug, high five) with a funny last image"
+    },
+    "words": [
+     70,
+     95
+    ],
+    "beats": [
+     6,
+     9
+    ],
+    "sets": [
+     2,
+     3
+    ],
+    "low_events": [
+     "cry",
+     "sad",
+     "shock",
+     "fall",
+     "worried"
+    ],
+    "joy_events": [
+     "cheer",
+     "hug",
+     "high_five",
+     "laugh",
+     "clap",
+     "hop",
+     "jump",
+     "dance"
+    ],
+    "hook_events": [
+     "fly",
+     "fall",
+     "drop",
+     "pop",
+     "sink",
+     "vanish",
+     "jump",
+     "run",
+     "dog",
+     "turkey",
+     "appear",
+     "flicker",
+     "door",
+     "monster",
+     "thunder",
+     "shake"
+    ],
+    "scare_events": [
+     "flicker",
+     "door",
+     "monster",
+     "thunder",
+     "shake",
+     "vanish",
+     "appear",
+     "fog"
+    ],
+    "kid_safe": "no blood, gore, death, weapons, kidnapping or real danger; scary = creepy, funny-scary, ends safe"
    }
   },
   "sets": {
@@ -2113,12 +2205,94 @@
     "kind": "face",
     "words": [],
     "needs": "face"
+   },
+   "flicker": {
+    "kind": "fx",
+    "words": [
+     "blink",
+     "blinked",
+     "blinking",
+     "dark",
+     "darkness",
+     "flicker",
+     "flickered",
+     "flickering",
+     "flickers",
+     "lights"
+    ],
+    "needs": ""
+   },
+   "door": {
+    "kind": "prop",
+    "words": [
+     "creak",
+     "creaked",
+     "creaking",
+     "creaks",
+     "door",
+     "doors",
+     "slam",
+     "slammed",
+     "slams",
+     "swung"
+    ],
+    "needs": ""
+   },
+   "fog": {
+    "kind": "fx",
+    "words": [
+     "fog",
+     "foggy",
+     "mist",
+     "misty"
+    ],
+    "needs": ""
+   },
+   "thunder": {
+    "kind": "fx",
+    "words": [
+     "boom",
+     "lightning",
+     "thunder"
+    ],
+    "needs": ""
+   },
+   "shake": {
+    "kind": "fx",
+    "words": [
+     "quake",
+     "rumble",
+     "rumbled",
+     "rumbling",
+     "shake",
+     "shakes",
+     "shaking",
+     "shook",
+     "tremble",
+     "trembled"
+    ],
+    "needs": ""
+   },
+   "monster": {
+    "kind": "creature",
+    "words": [
+     "beast",
+     "creature",
+     "creatures",
+     "monster",
+     "monsters",
+     "shadow",
+     "shadows"
+    ],
+    "needs": ""
    }
   },
   "unshowable_words": [
    "bark",
    "barked",
    "barks",
+   "blood",
+   "bloody",
    "break",
    "breaks",
    "broke",
@@ -2135,6 +2309,12 @@
    "climb",
    "climbed",
    "climbs",
+   "coffin",
+   "dead",
+   "death",
+   "die",
+   "died",
+   "dies",
    "drive",
    "drives",
    "drove",
@@ -2146,10 +2326,15 @@
    "glow",
    "glowed",
    "glows",
+   "gore",
+   "grave",
+   "graves",
    "grew",
    "grow",
    "growing",
    "grows",
+   "gun",
+   "guns",
    "hat",
    "hats",
    "hum",
@@ -2160,6 +2345,9 @@
    "kick",
    "kicked",
    "kicks",
+   "kill",
+   "killed",
+   "knife",
    "melt",
    "melted",
    "melts",
@@ -2182,6 +2370,8 @@
    "sing",
    "singing",
    "sings",
+   "skeleton",
+   "skeletons",
    "smash",
    "smashed",
    "sneaker",
@@ -2200,6 +2390,7 @@
    "swam",
    "swim",
    "swims",
+   "sword",
    "threw",
    "throw",
    "thrown",
@@ -2208,13 +2399,16 @@
    "turned",
    "turns",
    "water",
+   "weapon",
    "whistle",
    "whistled",
    "whistles",
    "whistling",
    "write",
    "writes",
-   "wrote"
+   "wrote",
+   "zombie",
+   "zombies"
   ],
   "hand_items": [
    "apple",

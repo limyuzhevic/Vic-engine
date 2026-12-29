@@ -110,6 +110,8 @@ def look_for(set_name, override=None):
         base = json.load(open(jp, encoding="utf8")).get("look", base)
     if isinstance(override, str):
         base, override = override, None
+    if isinstance(override, dict) and override.get("base") in LOOKS:     # {"base": "night", "haze": {...}} (set_dresser)
+        base, override = override["base"], {k: v for k, v in override.items() if k != "base"}
     lk = {k: (dict(v) if isinstance(v, dict) else v) for k, v in LOOKS[base].items()}
     lk["name"] = base
     for k, v in (override or {}).items():

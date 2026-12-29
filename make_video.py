@@ -393,6 +393,14 @@ def cmd_check(a):
             else:
                 bad += 1
                 print("STORY: " + story_format.problem_text(p))
+    if os.path.exists(pp):                  # the set gate (2026-12-29): dressed sets with animated elements
+        _pl = json.load(open(pp, encoding="utf8"))
+        if _pl.get("dressed") or _pl.get("spec_staged"):
+            sys.path.insert(0, ROOT)
+            import set_dresser
+            for i, m in set_dresser.dress_problems(_pl):
+                bad += 1
+                print("SETS: beat %d %s" % (i, m))
     if os.path.exists(pp):                  # the picture shows what the line says (user rule 2026-11-19)
         sys.path.insert(0, os.path.join(B, "tools"))
         import picture_check

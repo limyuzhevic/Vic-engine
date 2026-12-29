@@ -34,7 +34,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(ROOT, "bounce", "core"), os.path.join(ROOT, "bounce", "tools")]
+sys.path[:0] = [ROOT, os.path.join(ROOT, "bounce", "core"), os.path.join(ROOT, "bounce", "tools")]
 import propinfo  # noqa: E402
 
 # ------------------------------------------------------------------ formats (pluggable)
@@ -57,7 +57,30 @@ FORMATS = {
         "hook_events": ("fly", "fall", "drop", "pop", "sink", "vanish", "jump", "run", "dog", "turkey", "appear"),
     },
 }
-DEFAULT_FORMAT = "disney4"
+FORMATS["spooky4"] = {
+    "name": "spooky short Disney movie (kid-safe horror)",
+    "mood": "spooky",
+    "parts": ["opening", "problem", "loophole", "solution"],
+    "part_beats": {"opening": (1, 2), "problem": (2, 3), "loophole": (1, 2), "solution": (2, 3)},
+    "guide": {
+        "opening": "STARTLE: 'In this town, ...' states a creepy rule and it fires on the hero as a jump-scare on the "
+                   "first line (lights flicker, a door creaks open, something appears/vanishes, the hero falls or "
+                   "floats); a creepy reveal; the hero and what they want are clear",
+        "problem": "tension builds: the spooky rule blocks the hero's want and gets scarier (a monster rises, things "
+                   "fly, the hero gasps, shivers, cries); one clear emotional low",
+        "loophole": "the hero spots the clever twist: a gap in the exact words of the rule (thinks, points, a sign)",
+        "solution": "the hero uses exactly that loophole, the scary thing is beaten or turns friendly, relief and a "
+                    "warm happy ending (cheer, hug, high five) with a funny last image",
+    },
+    "words": (70, 95), "beats": (6, 9), "sets": (2, 3),
+    "low_events": ("cry", "sad", "shock", "fall", "worried"),
+    "joy_events": ("cheer", "hug", "high_five", "laugh", "clap", "hop", "jump", "dance"),
+    "hook_events": ("fly", "fall", "drop", "pop", "sink", "vanish", "jump", "run", "dog", "turkey", "appear", "flicker",
+                    "door", "monster", "thunder", "shake"),
+    "scare_events": ("flicker", "door", "monster", "thunder", "shake", "vanish", "appear", "fog"),
+    "kid_safe": "no blood, gore, death, weapons, kidnapping or real danger; scary = creepy, funny-scary, ends safe",
+}
+DEFAULT_FORMAT = "spooky4"
 ARC_ALIAS = {"start": "opening", "setup": "opening", "hook": "opening", "intro": "opening", "rule": "opening",
              "beginning": "opening", "trouble": "problem", "conflict": "problem", "escalation": "problem",
              "twist": "loophole", "idea": "loophole", "gap": "loophole", "fix": "solution", "resolution": "solution",
@@ -131,6 +154,13 @@ EVENTS = {
     "turkey":    dict(kind="body", words="turkey turkeys gobble gobbled"),
     "sign":      dict(kind="sign", words="sign signs rule rules read reads poster says", needs="text"),
     "face":      dict(kind="face", words="", needs="face"),
+    # spooky set events (2026-12-29): the set itself reacts on the word
+    "flicker":   dict(kind="fx", words="flicker flickers flickered flickering blink blinked blinking lights darkness dark"),
+    "door":      dict(kind="prop", words="door doors creak creaks creaked creaking swung slam slams slammed"),
+    "fog":       dict(kind="fx", words="fog foggy mist misty"),
+    "thunder":   dict(kind="fx", words="thunder lightning boom"),
+    "shake":     dict(kind="fx", words="shake shakes shook shaking rumble rumbled rumbling tremble trembled quake"),
+    "monster":   dict(kind="creature", words="monster monsters creature creatures beast shadow shadows"),
 }
 for _e in EVENTS.values():
     _e["words"] = set(_e["words"].split())
@@ -144,7 +174,8 @@ singing sung shrink shrinks shrank shrunk grow grows grew growing melt melts mel
 burns swim swims swam throw throws threw thrown kick kicks kicked climb climbs climbed drive drives drove build builds
 built break breaks broke broken smash smashed push pushed pull pulled write wrote writes bark barks barked fight fought
 punch punched shoe shoes sneaker sneakers sock socks hat hats ceiling roof rocket car cars train water rain-soaked
-stretch stretched sticky stuck glow glowed glows turned turns invisible""".split())
+stretch stretched sticky stuck glow glowed glows turned turns invisible blood bloody gore dead die died dies death kill
+killed knife gun guns sword weapon zombie zombies skeleton skeletons coffin grave graves""".split())
 UNSHOWABLE_OK_AFTER = {"turned": {"into"}, "turns": {"into"}}   # "turned into a turkey" is showable (turkey event)
 FACES = ["neutral", "happy", "grin", "talk", "shock", "worried", "sad", "smug", "sus", "angry", "blank", "cry", "sleep"]
 FACE_OF = {"cry": "cry", "sad": "sad", "worried": "worried", "laugh": "grin", "talk": "talk", "think": "sus",
@@ -369,7 +400,7 @@ def check(spec, fmt_name=None):
         evs = b["events"]
         if not evs:
             P.append((i, "NO_EVENT", "line %d stages nothing; every line needs an event the engine shows on its word" % i))
-        if not any(EVENTS.get(e["event"], {}).get("kind") in ("body", "prop", "creature") for e in evs):
+        if not any(EVENTS.get(e["event"], {}).get("kind") in ("body", "prop", "creature", "fx") for e in evs):
             if evs and not any(EVENTS.get(e["event"], {}).get("kind") == "face" for e in evs):
                 P.append((i, "NOT_VISIBLE", "line %d has no visible motion or face event" % i))
         for e in evs:
@@ -423,6 +454,12 @@ def check(spec, fmt_name=None):
             P.append((-1, "HERO", "the hero (%s) does nothing on screen in the %s" % (hero, p)))
     if beats and not any(e["event"] in F["hook_events"] for e in beats[0]["events"]):
         P.append((0, "HOOK", "the opening line must show the rule firing with a big motion (%s)" % ", ".join(F["hook_events"])))
+    if F.get("scare_events"):          # spooky: a jump-scare on the opening, tension in the problem
+        sc = set(F["scare_events"])
+        if not any(e["event"] in sc for b in beats if b["arc"] == parts[0] for e in b["events"]):
+            P.append((0, "SCARE", "the opening needs a jump-scare the set shows (%s)" % ", ".join(F["scare_events"])))
+        if not any(e["event"] in sc or e["event"] == "shock" for b in beats if b["arc"] == "problem" for e in b["events"]):
+            P.append((-1, "SCARE", "the problem needs a scary moment on screen (%s, or a gasp)" % ", ".join(F["scare_events"])))
     if not any(e["event"] in F["low_events"] or (e["event"] == "face" and e.get("face") in ("sad", "cry", "worried", "shock"))
                for b in beats if b["arc"] == "problem" for e in b["events"]):
         P.append((-1, "EMOTION", "the problem part needs an emotional low on screen (%s)" % ", ".join(F["low_events"])))
@@ -476,6 +513,7 @@ def compile_spec(spec):
         place = {r: [round(_clamp(spots[k][0], x0 + 1, x1 - 1), 2), round(_clamp(spots[k][1], y0 + 0.5, y1 - 0.5), 2), spots[k][2]]
                  for k, r in enumerate(roles)}
         do, props, signs, turkeys, shots = [], [], [], [], []
+        fxs, shakes, fog = [], [], False
         flying = {}
         hidden = set()
         nwords = len(words_of(b["line"]))
@@ -579,6 +617,27 @@ def compile_spec(spec):
                 tx = hx + (1.8 if sx > hx else -1.8)
                 turkeys.append({"id": "dog%d" % len(turkeys), "style": "dog", "at": [round(sx, 2), round(hy + 0.8, 2), 90 if sx > hx else -90],
                                 "show": w + "-0.6", "walk": [[w + "-0.5", round(tx, 2), round(hy + 0.8, 2)]], "speed": 7.0})
+            elif ev == "flicker":
+                fxs.append({"type": "flicker", "at": w})
+            elif ev == "thunder":
+                fxs.append({"type": "lightning", "at": w})
+            elif ev == "fog":
+                fog = True
+            elif ev == "shake":
+                shakes.append(w)
+                fxs.append({"type": "flicker", "at": w})
+            elif ev == "door":
+                hx, hy = place[hero][:2]
+                dx_ = hx + 3.2 if hx + 3.2 < x1 - 2 else hx - 3.2
+                props.append({"prop": "door_leaf", "name": "door", "pos": [round(dx_, 2), round(y0 + 1.2, 2), 0], "yaw": 0,
+                              "anim": [{"type": "spin", "at": w, "turns": 0.25, "dur": 0.9}]})
+                e["_prop"] = "door"
+            elif ev == "monster":
+                hx, hy = place[hero][:2]
+                mx = hx + 4.0 if hx + 4.0 < x1 - 3 else hx - 4.0
+                turkeys.append({"id": "m%d" % len(turkeys), "style": "gatekeeper", "scale": 2.2,
+                                "at": [round(mx, 2), round(y0 + 2.0, 2), -20 if mx > hx else 20], "show": w + "-0.1",
+                                "z_keys": [[w + "-0.1", -9.0], [w + "+0.7", 0.0]]})
             elif ev == "sign":
                 signs.append({"text": str(e.get("text", "")).upper()[:28], "over": hero, "show": w,
                               "hide": "w%d" % min(nwords - 1, e["word_index"] + 6)})
@@ -603,7 +662,7 @@ def compile_spec(spec):
             elif k == "prop":
                 size, height, on = "wide", "chest", [subj, "prop:" + e["_prop"]] if e.get("_prop") else subj
             elif k == "creature":
-                size, height, on = "wide", "chest", subj
+                size, height, on = "wide", "ground" if e["event"] == "monster" else "chest", subj
             elif e["event"] == "fly":
                 size, height, on = "wide", "ground", subj      # framed at the height they rise to (pose_at below)
             elif e["event"] == "land":
@@ -669,7 +728,21 @@ def compile_spec(spec):
             bt["signs"] = signs
         if turkeys:
             bt["turkeys"] = turkeys
+        if fxs:
+            bt["fx"] = fxs
         _picture_props(bt, hero, (x0, y0, x1, y1))
+        # the set: fully dressed, mood lighting, animated elements on the narrated words (set_dresser)
+        import set_dresser
+        mood = FORMATS.get(spec.get("format"), {}).get("mood", "day")
+        set_dresser.dress_beat(bt, i, mood=mood, cast=list(cast), seed=len(spec.get("title") or ""))
+        if fog:
+            lk = bt.get("look") or {"base": "night" if set_name in ("park", "school_front", "driveway", "north_pole") else "hall_night"}
+            lk["haze"] = dict(color="#1c2530", start=3.0, scale=14.0, max=0.9)
+            bt["look"] = lk
+        for w_ in shakes:                                # everything in the room shakes on the word
+            for pr in bt.get("props", []):
+                if pr.get("dressing") and not pr.get("anim"):
+                    pr["anim"] = [{"type": "shake", "at": w_, "dur": 1.0}]
         if flying and any(v for v in flying.values()) and i + 1 < len(spec["beats"]):
             pass
         beats.append(bt)
@@ -686,6 +759,7 @@ def compile_spec(spec):
             elif d["do"] == "land":
                 up.pop(d["who"], None)
     plan = {"cast": cast, "beats": beats, "format": spec.get("format", DEFAULT_FORMAT), "spec_staged": True,
+            "dressed": FORMATS.get(spec.get("format"), {}).get("mood", "day"),
             "hero": spec["hero"]}
     return plan
 
