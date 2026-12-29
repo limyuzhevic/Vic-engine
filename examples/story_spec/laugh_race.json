@@ -1,0 +1,23 @@
+{"format": "disney4", "title": "In This Town, Laughing Makes You Float 🎈 #shorts",
+ "premise": "Laughing makes you float. Leo wants the race trophy, a joke floats him away and he loses, then he uses the rule on purpose to fly over the finish line.",
+ "teaser": "What would you do if every laugh made you float?",
+ "hero": {"name": "leo", "want": "to win the school race trophy"},
+ "cast": {"leo": "red", "mia": "mia"},
+ "beats": [
+  {"arc": "opening", "set": "park", "line": "In this town, every time you laugh, you float straight up into the sky.",
+   "events": [{"event": "laugh", "who": "leo", "word": "laugh"}, {"event": "fly", "who": "leo", "word": "float"}]},
+  {"arc": "opening", "set": "park", "line": "Leo landed and pointed at the shiny trophy he wanted most.",
+   "events": [{"event": "land", "who": "leo", "word": "landed"}, {"event": "point", "who": "leo", "word": "pointed"}, {"event": "appear_prop", "who": "leo", "word": "trophy", "item": "trophy"}]},
+  {"arc": "problem", "set": "school_front", "line": "At the starting line, Mia told a joke and Leo giggled.",
+   "events": [{"event": "talk", "who": "mia", "word": "told"}, {"event": "laugh", "who": "leo", "word": "giggled"}]},
+  {"arc": "problem", "set": "school_front", "line": "He floated away while everyone else ran past him.",
+   "events": [{"event": "fly", "who": "leo", "word": "floated"}, {"event": "run", "who": "mia", "word": "ran"}]},
+  {"arc": "problem", "set": "school_front", "line": "Leo landed way behind everyone and started to cry.",
+   "events": [{"event": "land", "who": "leo", "word": "landed"}, {"event": "cry", "who": "leo", "word": "cry"}]},
+  {"arc": "loophole", "set": "bedroom", "line": "That night, Leo had an idea and smiled at his sign.",
+   "events": [{"event": "think", "who": "leo", "word": "idea"}, {"event": "laugh", "who": "leo", "word": "smiled"}, {"event": "sign", "who": "leo", "word": "sign", "text": "LAUGH = FLY"}]},
+  {"arc": "solution", "set": "school_front", "line": "At the next race, Leo laughed on purpose and flew over everyone.",
+   "events": [{"event": "run", "who": "mia", "word": "race"}, {"event": "laugh", "who": "leo", "word": "laughed"}, {"event": "fly", "who": "leo", "word": "flew"}]},
+  {"arc": "solution", "set": "school_front", "line": "He landed first, grabbed the trophy and cheered.",
+   "events": [{"event": "land", "who": "leo", "word": "landed"}, {"event": "hold", "who": "leo", "word": "grabbed", "item": "trophy"}, {"event": "cheer", "who": "leo", "word": "cheered"}]}
+ ]}

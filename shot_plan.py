@@ -178,7 +178,18 @@ def caps():
                                                                                 encoding="utf8"))["entries"]],
         "sets_agent": {"max_items": 3, "never": "weapons, people, animals, water, fire, explosions",
                        "anims": [a for a in anims if a not in ("appear", "vanish")]},
+        "story_format": _story_catalog(),
     }
+
+
+def _story_catalog():
+    """Story formats, story sets, events and their trigger words (story_format.py) for the story agent / checker."""
+    try:
+        sys.path.insert(0, ROOT)
+        import story_format
+        return json.loads(json.dumps(story_format.catalog(), default=list))
+    except Exception as e:  # noqa: BLE001
+        return {"error": str(e)[:200]}
 
 
 def load_capabilities():

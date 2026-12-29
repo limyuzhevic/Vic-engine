@@ -269,8 +269,26 @@ def cmd_new(a):
         open(os.path.join(d, ".script_sha"), "w").write(hashlib.sha256(text.encode()).hexdigest())
     open(os.path.join(d, "story.py"), "w").write(STUB)
     pp = os.path.join(d, "plan.json")
+    spec = json.load(open(a.spec, encoding="utf8")) if getattr(a, "spec", None) else None
+    if spec and not text:
+        text = " ".join(re.sub(r"\s+", " ", str(b.get("line") or b.get("text") or "")).strip() for b in spec.get("beats", []))
+        open(os.path.join(d, "script.txt"), "w", encoding="utf8").write(text)
+        open(os.path.join(d, ".script_sha"), "w").write(hashlib.sha256(text.encode()).hexdigest())
     if text:
-        plan = auto_stage(text, getattr(a, "set", None), getattr(a, "cast", None))
+        plan = None
+        try:                                  # 2026-12-29: story spec -> plan (every claim staged on its word, 2-3 sets)
+            sys.path.insert(0, ROOT)
+            import story_format
+            if spec is None:
+                spec = story_format.spec_from_script(text)
+            plan = story_format.compile_spec(spec)
+            json.dump(spec, open(os.path.join(d, "spec.json"), "w", encoding="utf8"), indent=1)
+            plan["script_sha"] = hashlib.sha256(text.encode()).hexdigest()[:16]
+        except Exception as e:  # noqa: BLE001 - never lose the video: the legacy keyword auto-stager
+            print("story_format failed (%s: %s): legacy auto-stage" % (type(e).__name__, str(e)[:200]))
+            plan = None
+        if plan is None:
+            plan = auto_stage(text, getattr(a, "set", None), getattr(a, "cast", None))
         json.dump(plan, open(pp, "w", encoding="utf8"), indent=2)
         print("auto-staged plan: cast", list(plan["cast"]), "sets",
               sorted({b["set"] for b in plan["beats"]}), "beats", len(plan["beats"]),
@@ -364,6 +382,17 @@ def cmd_check(a):
     bad = 0
     sys.path.insert(0, os.path.join(B, "tools"))
     pp = os.path.join(d, "plan.json")
+    sp = os.path.join(d, "spec.json")
+    if os.path.exists(sp):                  # story spec (2026-12-29): arc parts, 2-3 locations, every claim staged
+        sys.path.insert(0, ROOT)
+        import story_format
+        spec = json.load(open(sp, encoding="utf8"))
+        for p in story_format.check(spec):
+            if spec.get("from_script"):
+                print("story warning (auto-plan from a bare script): " + story_format.problem_text(p))
+            else:
+                bad += 1
+                print("STORY: " + story_format.problem_text(p))
     if os.path.exists(pp):                  # the picture shows what the line says (user rule 2026-11-19)
         sys.path.insert(0, os.path.join(B, "tools"))
         import picture_check
@@ -502,6 +531,7 @@ def main():
     ap.add_argument("--set", default=None, help="set hint for auto-staging")
     ap.add_argument("--cast", default=None, help="comma cast hint for auto-staging")
     ap.add_argument("--text")
+    ap.add_argument("--spec", default=None, help="new: a story spec JSON (story_format.py) -> plan.json")
     ap.add_argument("--target", type=float, default=89.0)
     ap.add_argument("--jobs", default=None)
     ap.add_argument("--grade-backend", choices=["cpu", "auto", "opencl"], default="cpu",

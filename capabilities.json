@@ -1448,5 +1448,863 @@
   "vanish": "(poof of sparkles, gone)",
   "walk": "to [x,y]",
   "wave": "(waves hello)"
+ },
+ "story_format": {
+  "formats": {
+   "disney4": {
+    "name": "short Disney movie",
+    "parts": [
+     "opening",
+     "problem",
+     "loophole",
+     "solution"
+    ],
+    "part_beats": {
+     "opening": [
+      1,
+      2
+     ],
+     "problem": [
+      2,
+      3
+     ],
+     "loophole": [
+      1,
+      2
+     ],
+     "solution": [
+      2,
+      3
+     ]
+    },
+    "guide": {
+     "opening": "startling opening: 'In this town, ...' states the rule AND shows it firing on the hero at its peak (big visible motion in the first line); the hero and what they want are clear",
+     "problem": "the rule blocks the hero's want and it gets worse; one clear emotional low (cries, sad, gasps)",
+     "loophole": "the hero spots the clever twist: a gap in the exact words of the rule (thinks, points, a sign)",
+     "solution": "the hero uses exactly that loophole, it fixes the problem and they get what they wanted: a satisfying, warm happy ending (cheer, hug, high five) with a funny last image"
+    },
+    "words": [
+     70,
+     95
+    ],
+    "beats": [
+     6,
+     9
+    ],
+    "sets": [
+     2,
+     3
+    ],
+    "low_events": [
+     "cry",
+     "sad",
+     "shock",
+     "fall",
+     "worried"
+    ],
+    "joy_events": [
+     "cheer",
+     "hug",
+     "high_five",
+     "laugh",
+     "clap",
+     "hop",
+     "jump",
+     "dance"
+    ],
+    "hook_events": [
+     "fly",
+     "fall",
+     "drop",
+     "pop",
+     "sink",
+     "vanish",
+     "jump",
+     "run",
+     "dog",
+     "turkey",
+     "appear"
+    ]
+   }
+  },
+  "sets": {
+   "school_front": "outside the school, sidewalk, bus stop, arriving at school",
+   "school_hall": "inside school: hallway, lockers, between classes",
+   "cafeteria": "school cafeteria, lunch, food",
+   "park": "park, outside fun, weekend, sports, games",
+   "bedroom": "kid's bedroom at home, waking up, getting ready, thinking alone",
+   "dining_room": "home dining room/kitchen, family dinner",
+   "driveway": "home front yard / driveway, leaving or coming home",
+   "doctor_office": "doctor's office, check-up",
+   "north_pole": "christmas only: santa, elves, snow, presents"
+  },
+  "events": {
+   "fly": {
+    "kind": "body",
+    "words": [
+     "drift",
+     "drifted",
+     "drifting",
+     "drifts",
+     "flew",
+     "flies",
+     "float",
+     "floated",
+     "floating",
+     "floats",
+     "fly",
+     "flying",
+     "hover",
+     "hovered",
+     "hovers",
+     "levitate",
+     "levitated",
+     "lifted",
+     "rise",
+     "rises",
+     "rising",
+     "rose",
+     "soar",
+     "soared",
+     "soars"
+    ],
+    "needs": ""
+   },
+   "land": {
+    "kind": "body",
+    "words": [
+     "land",
+     "landed",
+     "landing",
+     "lands"
+    ],
+    "needs": ""
+   },
+   "fall": {
+    "kind": "body",
+    "words": [
+     "collapsed",
+     "faceplant",
+     "faceplanted",
+     "fall",
+     "falling",
+     "falls",
+     "fell",
+     "flop",
+     "flopped",
+     "slip",
+     "slipped",
+     "slips",
+     "trip",
+     "tripped",
+     "trips",
+     "tumble",
+     "tumbled",
+     "tumbles"
+    ],
+    "needs": ""
+   },
+   "run": {
+    "kind": "body",
+    "words": [
+     "chase",
+     "chased",
+     "chasing",
+     "dash",
+     "dashed",
+     "hurried",
+     "hurry",
+     "race",
+     "raced",
+     "races",
+     "racing",
+     "ran",
+     "run",
+     "running",
+     "runs",
+     "rush",
+     "rushed",
+     "sprint",
+     "sprinted",
+     "zoom",
+     "zoomed",
+     "zooming"
+    ],
+    "needs": ""
+   },
+   "walk": {
+    "kind": "body",
+    "words": [
+     "march",
+     "marched",
+     "marching",
+     "stroll",
+     "strolled",
+     "tiptoe",
+     "tiptoed",
+     "walk",
+     "walked",
+     "walking",
+     "walks",
+     "wander",
+     "wandered"
+    ],
+    "needs": ""
+   },
+   "jump": {
+    "kind": "body",
+    "words": [
+     "bounce",
+     "bounced",
+     "bouncing",
+     "jump",
+     "jumped",
+     "jumping",
+     "jumps",
+     "leap",
+     "leaped",
+     "leaps",
+     "leapt"
+    ],
+    "needs": ""
+   },
+   "hop": {
+    "kind": "body",
+    "words": [
+     "dance",
+     "danced",
+     "dances",
+     "dancing",
+     "hop",
+     "hopped",
+     "hopping",
+     "hops",
+     "skip",
+     "skipped",
+     "skipping"
+    ],
+    "needs": ""
+   },
+   "cheer": {
+    "kind": "body",
+    "words": [
+     "celebrate",
+     "celebrated",
+     "celebrating",
+     "cheer",
+     "cheered",
+     "cheering",
+     "cheers",
+     "hooray",
+     "victory",
+     "win",
+     "winning",
+     "wins",
+     "won",
+     "yay"
+    ],
+    "needs": ""
+   },
+   "cry": {
+    "kind": "face",
+    "words": [
+     "cried",
+     "cries",
+     "cry",
+     "crying",
+     "sob",
+     "sobbed",
+     "sobbing",
+     "tears",
+     "weep",
+     "wept"
+    ],
+    "needs": ""
+   },
+   "sad": {
+    "kind": "face",
+    "words": [
+     "frown",
+     "frowned",
+     "gloomy",
+     "heartbroken",
+     "lonely",
+     "miserable",
+     "sad",
+     "sigh",
+     "sighed",
+     "upset"
+    ],
+    "needs": ""
+   },
+   "worried": {
+    "kind": "face",
+    "words": [
+     "afraid",
+     "nervous",
+     "panic",
+     "panicked",
+     "scared",
+     "worried",
+     "worry"
+    ],
+    "needs": ""
+   },
+   "laugh": {
+    "kind": "face",
+    "words": [
+     "chuckle",
+     "chuckled",
+     "giggle",
+     "giggled",
+     "giggles",
+     "giggling",
+     "grin",
+     "grinned",
+     "laugh",
+     "laughed",
+     "laughing",
+     "laughs",
+     "smile",
+     "smiled",
+     "smiling"
+    ],
+    "needs": ""
+   },
+   "shock": {
+    "kind": "body",
+    "words": [
+     "froze",
+     "gasp",
+     "gasped",
+     "gasps",
+     "scream",
+     "screamed",
+     "screams",
+     "shocked",
+     "startled",
+     "surprised",
+     "yell",
+     "yelled"
+    ],
+    "needs": ""
+   },
+   "think": {
+    "kind": "body",
+    "words": [
+     "figured",
+     "idea",
+     "notice",
+     "noticed",
+     "plan",
+     "planned",
+     "realised",
+     "realized",
+     "realizes",
+     "remembered",
+     "think",
+     "thinks",
+     "thought",
+     "wonder",
+     "wondered"
+    ],
+    "needs": ""
+   },
+   "talk": {
+    "kind": "face",
+    "words": [
+     "ask",
+     "asked",
+     "said",
+     "say",
+     "says",
+     "shout",
+     "shouted",
+     "shouts",
+     "tell",
+     "tells",
+     "told",
+     "whisper",
+     "whispered"
+    ],
+    "needs": ""
+   },
+   "point": {
+    "kind": "body",
+    "words": [
+     "point",
+     "pointed",
+     "pointing",
+     "points"
+    ],
+    "needs": ""
+   },
+   "wave": {
+    "kind": "body",
+    "words": [
+     "wave",
+     "waved",
+     "waves",
+     "waving"
+    ],
+    "needs": ""
+   },
+   "clap": {
+    "kind": "body",
+    "words": [
+     "applauded",
+     "applause",
+     "clap",
+     "clapped",
+     "clapping",
+     "claps"
+    ],
+    "needs": ""
+   },
+   "nod": {
+    "kind": "body",
+    "words": [
+     "agreed",
+     "nod",
+     "nodded",
+     "nods"
+    ],
+    "needs": ""
+   },
+   "hug": {
+    "kind": "body",
+    "words": [
+     "hug",
+     "hugged",
+     "hugging",
+     "hugs"
+    ],
+    "needs": "to"
+   },
+   "high_five": {
+    "kind": "body",
+    "words": [
+     "high-five",
+     "high-fived",
+     "high-fives",
+     "high-fiving"
+    ],
+    "needs": "to"
+   },
+   "give": {
+    "kind": "body",
+    "words": [
+     "gave",
+     "give",
+     "gives",
+     "handed",
+     "hands",
+     "share",
+     "shared"
+    ],
+    "needs": "to item"
+   },
+   "hold": {
+    "kind": "body",
+    "words": [
+     "carried",
+     "carries",
+     "carry",
+     "catch",
+     "caught",
+     "finds",
+     "found",
+     "gets",
+     "got",
+     "grab",
+     "grabbed",
+     "grabs",
+     "held",
+     "hold",
+     "holding",
+     "holds",
+     "picked"
+    ],
+    "needs": "item"
+   },
+   "eat": {
+    "kind": "body",
+    "words": [
+     "ate",
+     "bit",
+     "bite",
+     "chomped",
+     "eat",
+     "eating",
+     "eats",
+     "munched"
+    ],
+    "needs": "item"
+   },
+   "sink": {
+    "kind": "body",
+    "words": [
+     "sank",
+     "sink",
+     "sinking",
+     "sinks",
+     "sunk"
+    ],
+    "needs": ""
+   },
+   "pop": {
+    "kind": "body",
+    "words": [
+     "pop",
+     "popped",
+     "popping",
+     "pops",
+     "sprang"
+    ],
+    "needs": ""
+   },
+   "vanish": {
+    "kind": "body",
+    "words": [
+     "disappear",
+     "disappeared",
+     "disappears",
+     "poof",
+     "poofed",
+     "vanish",
+     "vanished",
+     "vanishes"
+    ],
+    "needs": ""
+   },
+   "appear": {
+    "kind": "body",
+    "words": [
+     "appear",
+     "appeared",
+     "appears",
+     "reappear",
+     "reappeared"
+    ],
+    "needs": ""
+   },
+   "sleep": {
+    "kind": "body",
+    "words": [
+     "asleep",
+     "nap",
+     "napped",
+     "sleep",
+     "sleeping",
+     "sleeps",
+     "slept",
+     "snore",
+     "snored"
+    ],
+    "needs": ""
+   },
+   "sit": {
+    "kind": "body",
+    "words": [
+     "sat",
+     "sit",
+     "sits",
+     "sitting"
+    ],
+    "needs": ""
+   },
+   "ride": {
+    "kind": "body",
+    "words": [
+     "bike",
+     "biked",
+     "pedaled",
+     "ride",
+     "rides",
+     "riding",
+     "rode"
+    ],
+    "needs": ""
+   },
+   "drop": {
+    "kind": "prop",
+    "words": [
+     "crash",
+     "crashed",
+     "crashes",
+     "drop",
+     "dropped",
+     "dropping",
+     "drops",
+     "fall",
+     "falling",
+     "falls",
+     "fell",
+     "land",
+     "landed",
+     "lands",
+     "plop",
+     "plopped",
+     "rain",
+     "rained",
+     "rains",
+     "tumbled"
+    ],
+    "needs": "item"
+   },
+   "appear_prop": {
+    "kind": "prop",
+    "words": [
+     "appear",
+     "appeared",
+     "appears",
+     "arrive",
+     "arrived",
+     "arrives",
+     "pop",
+     "popped",
+     "pops",
+     "show",
+     "showed",
+     "shows",
+     "sprout",
+     "sprouted"
+    ],
+    "needs": "item"
+   },
+   "dog": {
+    "kind": "creature",
+    "words": [
+     "dog",
+     "doggy",
+     "dogs",
+     "pup",
+     "puppies",
+     "puppy",
+     "pups"
+    ],
+    "needs": ""
+   },
+   "turkey": {
+    "kind": "body",
+    "words": [
+     "gobble",
+     "gobbled",
+     "turkey",
+     "turkeys"
+    ],
+    "needs": ""
+   },
+   "sign": {
+    "kind": "sign",
+    "words": [
+     "poster",
+     "read",
+     "reads",
+     "rule",
+     "rules",
+     "says",
+     "sign",
+     "signs"
+    ],
+    "needs": "text"
+   },
+   "face": {
+    "kind": "face",
+    "words": [],
+    "needs": "face"
+   }
+  },
+  "unshowable_words": [
+   "bark",
+   "barked",
+   "barks",
+   "break",
+   "breaks",
+   "broke",
+   "broken",
+   "build",
+   "builds",
+   "built",
+   "burn",
+   "burned",
+   "burns",
+   "car",
+   "cars",
+   "ceiling",
+   "climb",
+   "climbed",
+   "climbs",
+   "drive",
+   "drives",
+   "drove",
+   "explode",
+   "exploded",
+   "explodes",
+   "fight",
+   "fought",
+   "glow",
+   "glowed",
+   "glows",
+   "grew",
+   "grow",
+   "growing",
+   "grows",
+   "hat",
+   "hats",
+   "hum",
+   "hummed",
+   "humming",
+   "hums",
+   "invisible",
+   "kick",
+   "kicked",
+   "kicks",
+   "melt",
+   "melted",
+   "melts",
+   "pull",
+   "pulled",
+   "punch",
+   "punched",
+   "push",
+   "pushed",
+   "rain-soaked",
+   "rocket",
+   "roof",
+   "sang",
+   "shoe",
+   "shoes",
+   "shrank",
+   "shrink",
+   "shrinks",
+   "shrunk",
+   "sing",
+   "singing",
+   "sings",
+   "smash",
+   "smashed",
+   "sneaker",
+   "sneakers",
+   "sock",
+   "socks",
+   "steal",
+   "steals",
+   "sticky",
+   "stole",
+   "stolen",
+   "stretch",
+   "stretched",
+   "stuck",
+   "sung",
+   "swam",
+   "swim",
+   "swims",
+   "threw",
+   "throw",
+   "thrown",
+   "throws",
+   "train",
+   "turned",
+   "turns",
+   "water",
+   "whistle",
+   "whistled",
+   "whistles",
+   "whistling",
+   "write",
+   "writes",
+   "wrote"
+  ],
+  "hand_items": [
+   "apple",
+   "balloon",
+   "book",
+   "cake",
+   "cake_slice",
+   "camera",
+   "controller",
+   "cookie",
+   "cupcake",
+   "donut",
+   "flower",
+   "gift",
+   "homework",
+   "ice_cream",
+   "knife",
+   "mailbag",
+   "map_paper",
+   "marker",
+   "mug",
+   "oven_mitt",
+   "phone",
+   "pizza_box",
+   "pizza_box_open",
+   "pizza_slice",
+   "pool_noodle",
+   "remote",
+   "sandwich",
+   "soda",
+   "ticket",
+   "toothbrush",
+   "tray",
+   "trophy"
+  ],
+  "placed_props": [
+   "balloon_bunch",
+   "bike",
+   "birthday_cake",
+   "bleachers",
+   "cereal_bowl",
+   "console",
+   "cookie_jar",
+   "door_leaf",
+   "exam_bed",
+   "fallen_slab",
+   "finish_ribbon",
+   "gift_pile",
+   "homework_desk",
+   "jungle_gym",
+   "lamp",
+   "lamp_broken",
+   "map_pile",
+   "map_stack",
+   "maze_door",
+   "maze_slab",
+   "medical_cabinet",
+   "microphone",
+   "mud",
+   "nest",
+   "night_light",
+   "plate_stack",
+   "plates_broken",
+   "puddle",
+   "remote_floor",
+   "rocking_chair",
+   "sandbox",
+   "shelf_photo",
+   "skateboard",
+   "slide",
+   "soccer_ball",
+   "stairs",
+   "statue_broken",
+   "swing_set",
+   "wedding_arch"
+  ],
+  "faces": [
+   "neutral",
+   "happy",
+   "grin",
+   "talk",
+   "shock",
+   "worried",
+   "sad",
+   "smug",
+   "sus",
+   "angry",
+   "blank",
+   "cry",
+   "sleep"
+  ]
  }
 }

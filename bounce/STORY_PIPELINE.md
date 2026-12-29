@@ -1,3 +1,14 @@
+# Story specs (2026-12-29)
+
+Auto Shorts are written as a story SPEC (`story_format.py`): each narration line lists the events it claims, each
+event is one the engine stages on the word that says it, with a camera cut that frames it. `python story_format.py
+check spec.json` enforces the format (current: `disney4`, a short Disney movie: opening -> problem -> loophole ->
+solution/happy ending, named hero with a want, emotional low, joyful payoff, 2-3 locations) and that no line claims
+something unstaged or unshowable; `python make_video.py new <clip> --spec spec.json` compiles it to plan.json, and
+`make_video.py check` prints STORY problems. A bare script (`new --text`) goes through the same compiler
+(`spec_from_script`), so the fallback follows the same rules as far as the script allows. Formats are pluggable:
+add one to `story_format.FORMATS`.
+
 # Story pipeline: script to finished "In this world" Short (bounce engine)
 
 This is the template every new video follows. The smallest complete example is `examples/demo/` (script.txt +
