@@ -292,6 +292,8 @@ def autostage_claims(spec):
             if j in covered:
                 continue
             prev = _norm(toks[j - 1]) if j else ""
+            if "appear" in evs and any(_norm(x) in EVENTS["monster"]["words"] | EVENTS["dog"]["words"] for x in toks[max(0, j - 4):j]):
+                continue                                # "a monster appears": the creature's entrance, not a person's
             if t in ("says", "rule", "rules", "read", "reads", "sign", "signs") or (t in ("hands",) and prev in ("your", "his", "her", "their", "both")):
                 continue                                # "the rule says" is narration about the rule, not an action
             who = _subject(b["line"], j, cast, hero)
@@ -489,6 +491,42 @@ def _clamp(v, a, b):
     return max(a, min(b, v))
 
 
+def _face_front(shots, do, place):
+    """A single-subject shot after the subject turned sideways (walked/ran somewhere, turned to hand/hug/point at
+    someone) frames from the FRONT, 30 deg toward where they now face: a camera angle relative to a sideways body
+    ends up behind them (the backdrop props and the partner then block the lens) and shows the back of the head."""
+    def wi(v):
+        m = re.match(r"w(\d+)", str(v))
+        return int(m.group(1)) if m else 0
+    for sh in shots:
+        on = sh.get("on")
+        if not isinstance(on, str) or on not in place or sh.get("world_az"):
+            continue
+        t = wi(sh.get("at"))
+        if sh.get("follow"):                     # following a walker: stay on the side of the face (ahead, in front)
+            mv = [d for d in do if d.get("who") == on and isinstance(d.get("to"), (list, tuple)) and wi(d.get("at")) <= t + 1]
+            if mv:
+                d = max(mv, key=lambda d: wi(d.get("at")))
+                fx = [place[on][0]] + [float(m["to"][0]) for m in sorted(mv, key=lambda d: wi(d.get("at")))]
+                dx = fx[-1] - fx[-2]
+                if abs(dx) > 0.3:
+                    sh["az"] = abs(sh.get("az", 30)) if dx > 0 else -abs(sh.get("az", 30))
+            continue
+        x = place[on][0]
+        dx = 0.0
+        for d in sorted((d for d in do if d.get("who") == on), key=lambda d: wi(d.get("at"))):
+            if wi(d.get("at")) > t:
+                break
+            to = d.get("to")
+            if isinstance(to, (list, tuple)) and len(to) >= 2:
+                dx, x = float(to[0]) - x, float(to[0])
+            elif isinstance(to, str) and to in place and d.get("do") in ("give", "hug", "high_five", "point", "talk"):
+                dx = place[to][0] - x
+        if abs(dx) > 0.3:
+            sh["az"] = -30 if dx > 0 else 30
+            sh["world_az"] = True
+
+
 def compile_spec(spec):
     """Spec -> plan.json dict. Deterministic: the same spec always gives the same plan."""
     spec = copy.deepcopy(spec)
@@ -517,6 +555,11 @@ def compile_spec(spec):
         flying = {}
         hidden = set()
         nwords = len(words_of(b["line"]))
+        _cre = [e["word_index"] for e in evs if e["event"] in ("monster", "dog")]
+        # "a monster appears" / "the dog appeared": the creature's own entrance; never hides the person until then
+        evs = [e for e in evs if not (e["event"] == "appear" and any(0 <= e["word_index"] - c <= 4 for c in _cre))]
+        _seen_m = set()
+        evs = [e for e in evs if not (e["event"] == "monster" and (_seen_m or _seen_m.add(1)))]   # one monster a beat
         for e in evs:
             ev, who, w = e["event"], e["who"], "w%d" % e["word_index"]
             px = place.get(who, place[hero])[0]
@@ -634,9 +677,10 @@ def compile_spec(spec):
                 e["_prop"] = "door"
             elif ev == "monster":
                 hx, hy = place[hero][:2]
-                mx = hx + 4.0 if hx + 4.0 < x1 - 3 else hx - 4.0
+                xs = [v[0] for v in place.values()]
+                mx = max(xs) + 6.0 if max(xs) + 6.0 < x1 - 3 else min(xs) - 6.0     # beside the group, never in it
                 turkeys.append({"id": "m%d" % len(turkeys), "style": "gatekeeper", "scale": 2.2,
-                                "at": [round(mx, 2), round(y0 + 2.0, 2), -20 if mx > hx else 20], "show": w + "-0.1",
+                                "at": [round(mx, 2), round(y0 + 1.0, 2), -20 if mx > hx else 20], "show": w + "-0.1",
                                 "z_keys": [[w + "-0.1", -9.0], [w + "+0.7", 0.0]]})
             elif ev == "sign":
                 signs.append({"text": str(e.get("text", "")).upper()[:28], "over": hero, "show": w,
@@ -705,7 +749,7 @@ def compile_spec(spec):
                 elif size == "medium":
                     prev["size"] = "medium"
                 continue
-            if wi == 0:                                  # event on the first word: the opening shot is its shot
+            if wi <= 1:                                  # event on the first words: the opening shot is its shot
                 shots[0].update({k_: v for k_, v in sh.items() if k_ != "at"})
                 continue
             shots.append(sh)
@@ -716,11 +760,13 @@ def compile_spec(spec):
         for a, c in zip(cut_words, cut_words[1:] + [nwords]):
             k = a + 6
             while c - k >= 2:
-                extra.append({"at": "w%d" % k, "on": roles[:2] if len(roles) > 1 else hero, "size": "medium",
-                              "height": "high" if len(extra) % 2 else "chest", "az": [-40, 35][len(extra) % 2],
-                              "move": "push", "amount": 0.2})
+                two = len(roles) > 1
+                extra.append({"at": "w%d" % k, "on": roles[:2] if two else hero, "size": "wide" if two else "medium",
+                              "height": "high" if len(extra) % 2 else "chest", "az": [-20, 20][len(extra) % 2] if two else [-40, 35][len(extra) % 2],
+                              "world_az": two, "move": "push", "amount": 0.2})
                 k += 6
         shots = sorted(shots + extra, key=lambda s: int(re.match(r"w(\d+)", s["at"]).group(1)))
+        _face_front(shots, do, place)
         bt = {"arc": b["arc"], "text": b["line"], "set": set_name, "place": place, "do": do, "shots": shots, "life": [2, 1]}
         if props:
             bt["props"] = props

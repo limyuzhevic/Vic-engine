@@ -122,6 +122,7 @@ def dress_beat(b, i, mood="day", cast=(), seed=0):
     words = _words(b.get("text", ""))
     nw = max(1, len(words))
     actors = [(v[0], v[1]) for v in (b.get("place") or {}).values()]
+    actors += [(d["to"][0], d["to"][1]) for d in b.get("do", []) if isinstance(d.get("to"), (list, tuple)) and len(d["to"]) >= 2]
     ax = [p[0] for p in actors] or [0.0]
     cx = sum(ax) / len(ax)
     props = b.setdefault("props", [])
@@ -131,8 +132,16 @@ def dress_beat(b, i, mood="day", cast=(), seed=0):
     pal = pal[k0:] + pal[:k0]
     added = []
     # background row behind the cast (-y = away from the camera side) and two flanks
-    slots = [(cx - 5.2, y0 + 1.2), (cx + 5.4, y0 + 1.4), (cx - 1.0, y0 + 0.9), (cx + 2.4, y0 + 1.0),
-             (cx - 7.5, (y0 + y1) / 2 - 1.0), (cx + 7.6, (y0 + y1) / 2 - 1.0)]
+    # every slot is BEHIND the cast (the cameras sit in front, +y): a prop level with the cast ends up on a lens line
+    # when the camera swings to the side (the statue/swing-set BLOCKs of 29 Dec)
+    creatures = [(t["at"][0], t["at"][1]) for t in b.get("turkeys", []) if isinstance(t.get("at"), (list, tuple)) and len(t["at"]) >= 2]
+    ay = min([p[1] for p in actors] or [0.0])
+    back = min(y0 + 1.2, ay - 2.2)
+    xs = [p[0] for p in actors] or [0.0]
+    lo_x, hi_x = min(xs + [cx]), max(xs + [cx])
+    slots = [(lo_x - 2.9, back), (hi_x + 3.0, back + 0.2), (cx - 1.0, min(y0 + 0.9, ay - 2.4)), (cx + 2.4, min(y0 + 1.0, ay - 2.4)),
+             (lo_x - 6.5, back - 0.3), (hi_x + 6.6, back - 0.3),
+             (cx - 3.6, back - 1.4), (cx + 4.4, back - 1.2), (cx + 0.6, back - 2.2), (cx - 6.0, back - 2.0)]
     need = max(0, MIN_PROPS + 1 - len([p for p in props if p.get("prop") or p.get("model")]))
     need = max(need, 4 if mood == "spooky" else 3)
     # scare / event words of this beat (where the set reacts)
@@ -140,16 +149,28 @@ def dress_beat(b, i, mood="day", cast=(), seed=0):
                    and d.get("do") in SCARE_VERBS}) or sorted({_cue_index(d.get("at")) for d in b.get("do", [])
                                                                if isinstance(d.get("at"), str)}) or [min(2, nw - 1)]
     n_anim = 0
-    for k, (prop, sc, kind) in enumerate(pal[:need]):
-        if k >= len(slots):
+    # tall things go on the flanks; the slots right behind the cast only take low props (never block the lens), and so
+    # does a flank that a narrow room squeezes in right behind the group
+    low = [p for p in pal if propinfo.size(p[0])[2] * p[1] <= 1.8]
+    tall = [p for p in pal if p not in low]
+    placed = 0
+    for k, (sx, sy) in enumerate(slots):
+        if placed >= need:
             break
-        sx, sy = slots[k]
         sx = max(x0 + 1.5, min(x1 - 1.5, sx))
         sy = max(y0 + 0.6, min(y1 - 0.6, sy))
+        inner = k in (2, 3) or (lo_x - 2.5 < sx < hi_x + 2.5 and sy > ay - 4.0)   # far back (4+ studs) is fine
+        src = low if inner else (tall or low)
+        if not src:
+            continue
+        prop, sc, kind = src.pop(0)
         sz = propinfo.size(prop)
         r = max(sz[0], sz[1]) * sc / 2 + 1.0
         if any(math.hypot(sx - a, sy - b_) < r for a, b_ in actors):         # never on top of the cast
             sx = sx - 3.0 if sx < cx else sx + 3.0
+            sx = max(x0 + 1.5, min(x1 - 1.5, sx))
+        if any(math.hypot(sx - a, sy - b_) < r + 1.5 for a, b_ in creatures):  # nor inside a monster / dog
+            continue
         pr = {"prop": prop, "name": prop, "pos": [round(sx, 2), round(sy, 2), 0], "yaw": (15 * (k % 3) - 15),
               "scale": sc, "dressing": True}
         if kind and (n_anim < (3 if mood == "spooky" else 2)):
@@ -163,6 +184,7 @@ def dress_beat(b, i, mood="day", cast=(), seed=0):
                 pr["anim"] = an
                 n_anim += 1
         props.append(pr)
+        placed += 1
         added.append(prop + (" (" + kind + " @" + pr["anim"][0]["at"] + ")" if pr.get("anim") else ""))
     if mood == "spooky":
         if not b.get("look"):

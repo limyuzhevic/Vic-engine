@@ -61,4 +61,38 @@ sp = copy.deepcopy(spec); sp["format"] = "spooky4"
 pl = F.compile_spec(sp)
 assert pl["dressed"] == "spooky" and not SD.dress_problems(pl)
 assert all(bb.get("look") for bb in pl["beats"])
+# spooky set geometry (2026-12-29 v12): nothing in front of the cast, one monster beside the group, Leo never hidden
+import propinfo  # noqa: E402
+ms = copy.deepcopy(spec); ms["format"] = "spooky4"
+ms["beats"][0]["line"] = "In this town, Leo walked to school where the lights flicker and a shadow monster appears."
+ms["beats"][0]["events"] = []
+F.anchor(ms); F.autostage_claims(ms)
+mp = F.compile_spec(ms)
+b0 = mp["beats"][0]
+assert len(b0.get("turkeys", [])) == 1, b0.get("turkeys")          # "shadow monster": one monster, not two
+assert not any(d.get("do") in ("hide", "show") and d.get("who") == "leo" for d in b0["do"]), b0["do"]
+assert "leo" not in json.dumps(b0.get("hidden", [])), b0
+mxs = [v[0] for v in b0["place"].values()] + [d["to"][0] for d in b0["do"] if isinstance(d.get("to"), list)]
+mx = b0["turkeys"][0]["at"][0]
+assert mx > max(mxs) + 3 or mx < min(mxs) - 3, (mx, mxs)            # beside the group, never in it
+for bb in mp["beats"] + pl["beats"]:
+    ys = [v[1] for v in bb["place"].values()] + [d["to"][1] for d in bb["do"] if isinstance(d.get("to"), list)]
+    xs = [v[0] for v in bb["place"].values()] + [d["to"][0] for d in bb["do"] if isinstance(d.get("to"), list)]
+    for pr in bb.get("props", []):
+        if not pr.get("dressing"):
+            continue
+        assert pr["pos"][1] <= min(ys) - 2.0, ("dressing prop level with / in front of the cast", pr, ys)
+        tall = propinfo.size(pr["prop"])[2] * pr.get("scale", 1) > 1.8
+        if tall and pr["pos"][1] > min(ys) - 4.0:                      # tall props: on the flanks or far back
+            assert pr["pos"][0] <= min(xs) - 2.5 or pr["pos"][0] >= max(xs) + 2.5, ("tall prop right behind the cast", pr, xs)
+    for sh in bb["shots"]:                                             # reaction cuts on two people: wide, front-on
+        if isinstance(sh["on"], list) and len(sh["on"]) == 2 and sh.get("world_az"):
+            assert sh["size"] == "wide" and abs(sh["az"]) <= 20, sh
+# a single-subject shot after the subject turned sideways is framed from the front, on the side they face
+fb = {"cast": {"leo": "red", "mia": "girl"}, "beats": []}
+sh = [{"at": "w4", "on": "leo", "size": "medium", "az": 45}, {"at": "w5", "on": "leo", "size": "wide", "az": 45, "follow": True}]
+F._face_front(sh, [{"who": "leo", "do": "give", "to": "mia", "item": "book", "at": "w1"},
+                   {"who": "leo", "do": "walk", "to": [-6, 0.6], "at": "w5"}], {"leo": [-2, 0.6, 0], "mia": [2, 0.4, 0]})
+assert sh[0]["world_az"] and sh[0]["az"] == -30, sh[0]                  # faces mia (+x): camera front, toward +x
+assert sh[1]["az"] == -45 and not sh[1].get("world_az"), sh[1]          # walking to -x: the follow cam stays ahead
 print("ALL PASSED")
