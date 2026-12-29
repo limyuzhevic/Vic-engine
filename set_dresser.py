@@ -22,7 +22,7 @@ sys.path[:0] = [os.path.join(ROOT, "bounce", "core")]
 import propinfo  # noqa: E402
 
 MIN_PROPS = 4          # gate: props + creatures on screen per beat (story props count)
-MIN_ANIMS = 1          # gate: animated props / creatures / light effects per beat
+MIN_ANIMS = 2          # gate: 2+ animated props / creatures / light effects per beat (Vic 2026-12-29: 2-3 on the narrated words)
 SPOOKY_MIN_ANIMS = 2   # spooky beats: at least two animated elements (one tied to a narrated word)
 
 # what each place is dressed with: (prop, scale, animation kinds that suit it)
@@ -47,6 +47,13 @@ PALETTE = {
     "north_pole":    [("gift_pile", 1.0, "hop"), ("lamp", 1.2, "shake"), ("rocking_chair", 1.0, "rock"), ("gift", 1.4, "fly"),
                       ("balloon_bunch", 0.8, "sway"), ("door_leaf", 1.0, "door"), ("nest", 1.0, "hop"), ("cookie_jar", 1.0, "shake")],
 }
+# storybook fable sets (2026-12-29)
+PALETTE["town_square"] = [("flower_pot", 1.2, "hop"), ("lantern_post", 1.0, "shake"), ("market_stall", 0.8, "shake"),
+                          ("coin_pile", 0.9, "hop"), ("flower_bed", 0.9, None), ("balloon_bunch", 0.8, "sway"),
+                          ("bike", 1.0, "shake"), ("fountain", 0.6, None)]
+PALETTE["cave"] = [("crystal_cluster", 1.0, "shake"), ("treasure_chest", 0.9, "hop"), ("coin_pile", 0.9, "hop"),
+                   ("lantern", 1.5, "fly"), ("gem", 1.4, "fly"), ("flower_pot", 1.0, "hop"), ("sunflower", 0.8, "sway"),
+                   ("crystal_cluster", 0.7, None)]
 PALETTE["school_hall_night"] = PALETTE["school_hall"]
 PALETTE["playground"] = PALETTE["park"]
 DEFAULT_PALETTE = PALETTE["park"]
@@ -143,7 +150,7 @@ def dress_beat(b, i, mood="day", cast=(), seed=0):
              (lo_x - 6.5, back - 0.3), (hi_x + 6.6, back - 0.3),
              (cx - 3.6, back - 1.4), (cx + 4.4, back - 1.2), (cx + 0.6, back - 2.2), (cx - 6.0, back - 2.0)]
     need = max(0, MIN_PROPS + 1 - len([p for p in props if p.get("prop") or p.get("model")]))
-    need = max(need, 4 if mood == "spooky" else 3)
+    need = max(need, 4)                    # 4+ props every beat (Vic 2026-12-29), any mood
     # scare / event words of this beat (where the set reacts)
     cues = sorted({_cue_index(d.get("at")) for d in b.get("do", []) if isinstance(d.get("at"), str)
                    and d.get("do") in SCARE_VERBS}) or sorted({_cue_index(d.get("at")) for d in b.get("do", [])
@@ -173,7 +180,7 @@ def dress_beat(b, i, mood="day", cast=(), seed=0):
             continue
         pr = {"prop": prop, "name": prop, "pos": [round(sx, 2), round(sy, 2), 0], "yaw": (15 * (k % 3) - 15),
               "scale": sc, "dressing": True}
-        if kind and (n_anim < (3 if mood == "spooky" else 2)):
+        if kind and n_anim < 3:            # 2-3 animated props on the narrated words
             ci = cues[n_anim] if n_anim < len(cues) else min(nw - 1, cues[-1] + 3 * (n_anim - len(cues) + 1))
             cue = "w%d" % ci
             an = _anim_for(kind, cue)

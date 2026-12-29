@@ -1,0 +1,10 @@
+{
+  "use": "a sunny storybook town square: fountain, market stalls, flower beds, colourful houses, the mayor's gold-roofed town hall (town rules, the whole town gathers, the mayor)",
+  "look": "day",
+  "surface": "concrete",
+  "ambience": null,
+  "stage": [-16, -4, 16, 7],
+  "regions": [],
+  "lanes": [[-70, 0.5, 70, 0.5]],
+  "spots": [[-14, 10, 200], [16, 11, 160]]
+}

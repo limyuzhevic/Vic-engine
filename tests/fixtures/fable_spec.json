@@ -1,0 +1,191 @@
+{
+ "format": "fable",
+ "title": "In This Town, Kindness Pays in Gold 🪙 #shorts",
+ "premise": "In a town where only the mayor has money, Mia finds a cave of gold guarded by a wizard who says the gold only multiplies when it is shared.",
+ "hero": {
+  "name": "mia",
+  "want": "enough coins to buy her family a cake"
+ },
+ "guardian": "wizard",
+ "condition": "the gold only multiplies when it is shared",
+ "honor": {
+  "event": "give"
+ },
+ "cast": {
+  "mia": "mia",
+  "mayor": "mayor",
+  "wizard": "wizard",
+  "leo": "red",
+  "jax": "jax",
+  "nora": "nora"
+ },
+ "beats": [
+  {
+   "arc": "world",
+   "set": "town_square",
+   "line": "In this town, every smile earns you a coin, but the mayor grabbed every coin and laughed.",
+   "events": [
+    {
+     "event": "laugh",
+     "who": "mia",
+     "word": "smile"
+    },
+    {
+     "event": "hold",
+     "who": "mayor",
+     "word": "grabbed",
+     "item": "coin"
+    },
+    {
+     "event": "laugh",
+     "who": "mayor",
+     "word": "laughed"
+    }
+   ]
+  },
+  {
+   "arc": "world",
+   "set": "town_square",
+   "line": "Mia sighed. She wanted one coin for a cake.",
+   "events": [
+    {
+     "event": "sad",
+     "who": "mia",
+     "word": "sighed"
+    }
+   ]
+  },
+  {
+   "arc": "discovery",
+   "set": "cave",
+   "line": "One day Mia found a secret cave full of shining gold.",
+   "events": [
+    {
+     "event": "hold",
+     "who": "mia",
+     "word": "found",
+     "item": "coin"
+    }
+   ]
+  },
+  {
+   "arc": "condition",
+   "set": "cave",
+   "line": "A wizard appeared and said, \"The gold grows only if you share it.\" Mia nodded.",
+   "events": [
+    {
+     "event": "appear",
+     "who": "wizard",
+     "word": "appeared"
+    },
+    {
+     "event": "talk",
+     "who": "wizard",
+     "word": "said"
+    },
+    {
+     "event": "nod",
+     "who": "mia",
+     "word": "nodded"
+    }
+   ]
+  },
+  {
+   "arc": "crisis",
+   "set": "town_square",
+   "line": "But then everyone ran in and grabbed at the gold! Mia gasped, worried.",
+   "events": [
+    {
+     "event": "run",
+     "who": "leo",
+     "word": "ran"
+    },
+    {
+     "event": "run",
+     "who": "jax",
+     "word": "ran"
+    },
+    {
+     "event": "run",
+     "who": "nora",
+     "word": "ran"
+    },
+    {
+     "event": "hold",
+     "who": "leo",
+     "word": "grabbed",
+     "item": "coin"
+    },
+    {
+     "event": "shock",
+     "who": "mia",
+     "word": "gasped"
+    },
+    {
+     "event": "worried",
+     "who": "mia",
+     "word": "worried"
+    }
+   ]
+  },
+  {
+   "arc": "speak_up",
+   "set": "town_square",
+   "line": "Mia shouted, \"Stop, it only grows if we share!\" She gave Leo a coin.",
+   "events": [
+    {
+     "event": "talk",
+     "who": "mia",
+     "word": "shouted"
+    },
+    {
+     "event": "give",
+     "who": "mia",
+     "to": "leo",
+     "word": "gave",
+     "item": "coin"
+    }
+   ]
+  },
+  {
+   "arc": "ever_after",
+   "set": "town_square",
+   "line": "Coins rained down for everyone, even the mayor.",
+   "events": [
+    {
+     "event": "drop",
+     "who": "mia",
+     "word": "rained",
+     "item": "coin_pile"
+    }
+   ]
+  },
+  {
+   "arc": "ever_after",
+   "set": "town_square",
+   "line": "Mia cheered, Leo laughed, Jax danced and Nora hopped, and they lived happily ever after.",
+   "events": [
+    {
+     "event": "cheer",
+     "who": "mia",
+     "word": "cheered"
+    },
+    {
+     "event": "laugh",
+     "who": "leo",
+     "word": "laughed"
+    },
+    {
+     "event": "hop",
+     "who": "jax",
+     "word": "danced"
+    },
+    {
+     "event": "hop",
+     "who": "nora",
+     "word": "hopped"
+    }
+   ]
+  }
+ ]
+}

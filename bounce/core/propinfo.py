@@ -38,6 +38,16 @@ PROPS = {
     "apple":        dict(size=(0.6, 0.6, 0.7), hand=True),
     "book":         dict(size=(1.2, 0.3, 1.5), hand=True),
     "flower":       dict(size=(0.5, 0.5, 1.6), hand=True),
+    # storybook fable props (2026-12-29: town rules about money, treasure, magic seeds, keys, crowns...)
+    "coin":         dict(size=(0.6, 0.12, 0.6), hand=True),         # big gold coin, held up
+    "money_bag":    dict(size=(1.0, 1.0, 1.2), hand=True),          # sack with a $ sign
+    "seed":         dict(size=(0.5, 0.5, 0.7), hand=True),          # glowing magic seed
+    "key":          dict(size=(0.35, 0.12, 1.3), hand=True),        # big golden key
+    "gem":          dict(size=(0.7, 0.7, 0.9), hand=True),          # glowing crystal
+    "scroll":       dict(size=(1.3, 0.3, 0.4), hand=True),          # rolled paper with a ribbon
+    "lantern":      dict(size=(0.7, 0.7, 1.3), hand=True),          # warm glowing lantern
+    "wand":         dict(size=(0.15, 0.15, 1.5), hand=True),        # magic wand with a star
+    "crown":        dict(size=(1.0, 1.0, 0.7), hand=True),          # gold crown
     "placeholder_hand": dict(size=(0.8, 0.8, 0.8), hand=True, internal=True),   # unknown held item (never planned)
     # table / floor props
     "lamp":         dict(size=(1.4, 1.4, 3.2)),
@@ -89,6 +99,17 @@ PROPS = {
     "birthday_cake": dict(size=(2.6, 2.6, 2.9)),                     # big 3-tier cake with candles (drops, gets eaten)
     "gift_pile":    dict(size=(3.2, 2.4, 1.6)),
     "balloon_bunch": dict(size=(2.6, 1.6, 6.0)),
+    "coin_pile":    dict(size=(2.6, 2.2, 1.0)),                     # heap of gold coins (money)
+    "treasure_chest": dict(size=(2.4, 1.6, 2.0)),                   # open chest of gold
+    "flower_pot":   dict(size=(1.0, 1.0, 1.7)),
+    "flower_bed":   dict(size=(4.0, 1.4, 1.4)),                     # planter box full of flowers
+    "sunflower":    dict(size=(1.4, 1.0, 4.4)),                     # tall sunflower
+    "crystal_cluster": dict(size=(2.2, 2.0, 2.6)),                  # glowing crystals (magic, caves)
+    "market_stall": dict(size=(4.4, 2.4, 4.0)),                     # striped awning stall with goods
+    "fountain":     dict(size=(4.0, 4.0, 3.2)),                     # town-square fountain
+    "lantern_post": dict(size=(0.8, 0.8, 4.6)),                     # street lantern
+    "magic_seed":   dict(size=(1.2, 1.2, 1.6)),                     # big glowing seed on a pedestal (the treasure)
+    "throne":       dict(size=(2.2, 2.0, 3.6)),                     # mayor's / king's golden chair
     "placeholder":  dict(size=(1.6, 1.6, 1.6), internal=True),          # unknown placed prop (never planned)
 }
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
@@ -106,6 +127,14 @@ ALIASES = {
     "donuts": "donut", "apple": "apple", "apples": "apple", "book": "book", "books": "book", "flower": "flower",
     "flowers": "flower", "rose": "flower", "pizza": "pizza_slice", "cookies": "cookie", "drink": "soda",
     "coffee": "mug", "cup": "mug", "lamp": "lamp", "ball": "soccer_ball", "football": "soccer_ball",
+    "coins": "coin", "gold": "coin_pile", "money": "coin_pile", "cash": "coin_pile", "treasure": "treasure_chest",
+    "chest": "treasure_chest", "pot": "flower_pot", "plant": "flower_pot", "plants": "flower_bed", "garden": "flower_bed",
+    "sunflowers": "sunflower", "seeds": "seed", "keys": "key", "gems": "gem", "jewel": "gem", "jewels": "gem",
+    "crystal": "gem", "crystals": "crystal_cluster", "diamond": "gem", "diamonds": "gem",
+    "scrolls": "scroll", "lanterns": "lantern", "torch": "lantern", "wands": "wand", "crowns": "crown",
+    "stall": "market_stall", "shop": "market_stall", "market": "market_stall", "fountains": "fountain",
+    "streetlight": "lantern_post", "bag": "money_bag", "sack": "money_bag", "purse": "money_bag", "wallet": "money_bag",
+    "thrones": "throne",
     "notebook": "homework", "paper": "homework", "letter": "homework", "map": "map_paper", "cereal": "cereal_bowl",
 }
 BIG_WORDS = {"giant", "huge", "big", "massive", "enormous", "gigantic", "layer", "tier", "tiered", "birthday", "wedding",

@@ -80,12 +80,57 @@ FORMATS["spooky4"] = {
     "scare_events": ("flicker", "door", "monster", "thunder", "shake", "vanish", "appear", "fog"),
     "kid_safe": "no blood, gore, death, weapons, kidnapping or real danger; scary = creepy, funny-scary, ends safe",
 }
-DEFAULT_FORMAT = "disney4"
+# Storybook fable (Vic, 2026-12-29 13:30): "a normal storybook fable like a short Disney movie", NO horror, NO jump-scare.
+# Shape (his own example, used ONLY as a style reference, never as a topic): the town's rule + who is on top ->
+# the hero discovers a hidden magical place/thing -> a guardian states a magical condition -> everyone rushes in
+# (crowd conflict) -> the hero speaks up and explains -> happy ever after for everyone.
+FORMATS["fable"] = {
+    "name": "storybook fable (short Disney movie, warm, no horror)",
+    "mood": "day",
+    "magic_ok": True,
+    "parts": ["world", "discovery", "condition", "crisis", "speak_up", "ever_after"],
+    "part_beats": {"world": (1, 2), "discovery": (1, 2), "condition": (1, 2), "crisis": (1, 2), "speak_up": (1, 2),
+                   "ever_after": (1, 2)},
+    "guide": {
+        "world": "'In this town, ...' the town's rule with real stakes, shown happening on screen, and who is on top "
+                 "(the unfair status quo: e.g. the mayor always has the most); the hero and what they want are clear",
+        "discovery": "the hero finds a surprising hidden magical place or thing (a scene cut to a new place: e.g. the cave "
+                     "under the town) and holds or sees the treasure",
+        "condition": "a guardian character (witch, wizard, keeper...) appears and states a clever magical condition or "
+                     "twist (\"if you share it, its power grows\"); the hero agrees",
+        "crisis": "everyone rushes in and wants it: several townsfolk run in, grab, gasp; the hero is worried (the low point)",
+        "speak_up": "the hero shouts / speaks up and explains the condition to everyone, and honours it (shares / gives)",
+        "ever_after": "the condition comes true and everyone lives happily ever after: the whole town cheers, hugs, dances",
+    },
+    "words": (85, 115), "beats": (7, 11), "sets": (2, 3),
+    "low_part": "crisis",
+    "low_events": ("cry", "sad", "shock", "fall", "worried"),
+    "joy_events": ("cheer", "hug", "high_five", "laugh", "clap", "hop", "jump", "dance"),
+    "hook_events": ("fly", "fall", "drop", "pop", "sink", "vanish", "jump", "run", "dog", "turkey", "appear", "appear_prop",
+                    "hold", "give", "cheer", "walk", "laugh", "point", "wave", "eat", "ride", "hop"),
+    "no_scare_events": ("monster", "thunder", "flicker"),
+    "crowd_min": 3,
+    "guardians": ("witch", "wizard", "grandma", "santa", "mrsclaus", "doctor", "teacher", "principal", "mayor"),
+    "honor_events": ("give", "hug", "high_five", "clap", "hold", "point", "nod", "talk"),
+    "example": (
+        "In this town, every house grows flowers, and the better your flower, the more money you earn. The mayor always "
+        "has unlimited money. One day Leo finds an underground place full of valuable flowers and a sunflower, the best "
+        "seed of all, that for some reason could never grow. When Leo tries to take a seed, the seed witch appears: "
+        "'If you share it, its power will grow.' Leo agrees to share, but then everyone rushes in and wants it! Leo "
+        "shouts and explains everything, shares the seeds, the sunflower finally grows, and everyone lives happily "
+        "ever after."),
+}
+SCARE_WORDS = set("""monster monsters creepy scary spooky haunted ghost ghosts horror beast creature creatures shadow shadows
+thunder lightning darkness scream screamed screams jumpscare""".split())
+DEFAULT_FORMAT = "fable"
 ARC_ALIAS = {"start": "opening", "setup": "opening", "hook": "opening", "intro": "opening", "rule": "opening",
              "beginning": "opening", "trouble": "problem", "conflict": "problem", "escalation": "problem",
              "twist": "loophole", "idea": "loophole", "gap": "loophole", "fix": "solution", "resolution": "solution",
              "ending": "solution", "happy_ending": "solution", "payoff": "solution", "end": "solution",
-             "climax": "solution"}
+             "climax": "solution", "status_quo": "world", "find": "discovery",
+             "secret": "discovery", "magic": "condition", "guardian": "condition", "rush": "crisis", "chaos": "crisis",
+             "speak": "speak_up", "speakup": "speak_up", "explain": "speak_up", "happily_ever_after": "ever_after",
+             "everafter": "ever_after"}
 
 # ------------------------------------------------------------------ locations
 STORY_SETS = {          # daytime sets that read instantly as a place (playground is night by default; maze sets are lore)
@@ -98,8 +143,12 @@ STORY_SETS = {          # daytime sets that read instantly as a place (playgroun
     "driveway": "home front yard / driveway, leaving or coming home",
     "doctor_office": "doctor's office, check-up",
     "north_pole": "christmas only: santa, elves, snow, presents",
+    "town_square": "sunny town square: fountain, market stalls, flower beds, colourful houses, the mayor's town hall (the whole town gathers)",
+    "cave": "hidden underground cave under the town: lanterns, glowing crystals, a glowing treasure on a pedestal (secret place, magic, guardian); warm, not scary",
 }
 SET_WORDS = [
+    (("underground", "cave", "tunnel", "secret", "hidden", "crystal", "crystals", "treasure", "witch", "wizard"), "cave"),
+    (("town square", "square", "market", "fountain", "mayor", "town hall", "townsfolk", "everyone"), "town_square"),
     (("christmas", "santa", "elf", "elves", "north pole", "reindeer", "sleigh"), "north_pole"),
     (("hallway", "locker", "lockers", "hall"), "school_hall"),
     (("cafeteria", "lunch", "lunchroom", "pizza", "food"), "cafeteria"),
@@ -112,7 +161,8 @@ SET_WORDS = [
 ]
 SET_PAIR = {"park": ["school_front", "bedroom"], "school_front": ["school_hall", "park"], "school_hall": ["cafeteria", "park"],
             "cafeteria": ["school_hall", "park"], "bedroom": ["dining_room", "park"], "dining_room": ["bedroom", "park"],
-            "driveway": ["bedroom", "park"], "doctor_office": ["driveway", "park"], "north_pole": ["park", "bedroom"]}
+            "driveway": ["bedroom", "park"], "doctor_office": ["driveway", "park"], "north_pole": ["park", "bedroom"],
+            "town_square": ["cave", "park"], "cave": ["town_square", "park"]}
 
 # ------------------------------------------------------------------ events (what a line may claim; each is staged)
 # kind: body (a whole-body motion), face (expression; framed close), prop (an object moves/appears), creature, sign.
@@ -149,7 +199,7 @@ EVENTS = {
     "sit":       dict(kind="body", words="sit sits sat sitting"),
     "ride":      dict(kind="body", words="ride rides rode riding bike biked pedaled"),
     "drop":      dict(kind="prop", words="fall falls fell falling drop drops dropped dropping rain rains rained crash crashes crashed land lands landed plop plopped tumbled", needs="item"),
-    "appear_prop": dict(kind="prop", words="appear appears appeared pop pops popped show shows showed sprout sprouted arrive arrives arrived", needs="item"),
+    "appear_prop": dict(kind="prop", words="appear appears appeared pop pops popped show shows showed sprout sprouted sprouts arrive arrives arrived grow grows grew growing bloom bloomed blooms", needs="item"),
     "dog":       dict(kind="creature", words="dog dogs puppy puppies pup pups doggy"),
     "turkey":    dict(kind="body", words="turkey turkeys gobble gobbled"),
     "sign":      dict(kind="sign", words="sign signs rule rules read reads poster says", needs="text"),
@@ -170,7 +220,7 @@ for _k, _e in EVENTS.items():
         WORD_EVENTS.setdefault(_w, []).append(_k)
 # claim words the engine cannot show: the writer must rewrite the line (never narrate it unseen)
 UNSHOWABLE = set("""steal steals stole stolen whistle whistles whistled whistling hum hums hummed humming sing sings sang
-singing sung shrink shrinks shrank shrunk grow grows grew growing melt melts melted explode explodes exploded burn burned
+singing sung shrink shrinks shrank shrunk melt melts melted explode explodes exploded burn burned
 burns swim swims swam throw throws threw thrown kick kicks kicked climb climbs climbed drive drives drove build builds
 built break breaks broke broken smash smashed push pushed pull pulled write wrote writes bark barks barked fight fought
 punch punched shoe shoes sneaker sneakers sock socks hat hats ceiling roof rocket car cars train water rain-soaked
@@ -204,7 +254,8 @@ def catalog():
     placed = sorted(x for x, v in propinfo.PROPS.items() if not v.get("hand") and x not in propinfo.INTERNAL)
     return {"formats": FORMATS, "sets": STORY_SETS,
             "events": {k: {"kind": v["kind"], "words": sorted(v["words"]), "needs": v.get("needs", "")} for k, v in EVENTS.items()},
-            "unshowable_words": sorted(UNSHOWABLE), "hand_items": hand, "placed_props": placed, "faces": FACES}
+            "unshowable_words": sorted(UNSHOWABLE), "hand_items": hand, "placed_props": placed, "faces": FACES,
+            "default_format": DEFAULT_FORMAT}
 
 
 # ------------------------------------------------------------------ normalise + anchor (safe deterministic fixes)
@@ -230,7 +281,7 @@ def anchor(spec):
         b["line"] = re.sub(r"\s+", " ", str(b.get("line") or b.get("text") or "")).strip()
         b.pop("text", None)
         toks = [_norm(w) for w in words_of(b["line"])]
-        used = set()
+        used = {}         # word index -> (event, {who}): a group action ("everyone ran") may share its word
         evs = []
         for e in b.get("events") or []:
             if not isinstance(e, dict):
@@ -241,6 +292,7 @@ def anchor(spec):
             if e["who"] not in cast and e["event"] not in ("drop", "appear_prop", "dog", "sign"):
                 cast[e["who"]] = "mia" if "mia" not in cast.values() else "kai"
                 fixes.append("beat %d: %s added to the cast" % (i, e["who"]))
+            free = lambda j, e=e: j not in used or (used[j][0] == e["event"] and e["who"] not in used[j][1])  # noqa: E731
             want = _norm(e.get("word", ""))
             ewords = EVENTS.get(e["event"], {}).get("words", set())
             idx = e.get("word_index")
@@ -248,12 +300,12 @@ def anchor(spec):
             says = lambda t: (t in ewords) or not ewords or (item_ev and t == want)  # noqa: E731
             ok_idx = isinstance(idx, int) and 0 <= idx < len(toks) and says(toks[idx]) and (not want or toks[idx] == want or toks[idx] in ewords)
             if not ok_idx:                         # the word must SAY the event ("fly" on "into" is never kept)
-                cand = [j for j, t in enumerate(toks) if want and t == want and says(t) and j not in used]
+                cand = [j for j, t in enumerate(toks) if want and t == want and says(t) and free(j)]
                 if not cand and ewords:                # anchor on the event's own word in the line (never a random word)
-                    cand = [j for j, t in enumerate(toks) if t in ewords and j not in used]
+                    cand = [j for j, t in enumerate(toks) if t in ewords and free(j)]
                 if not cand and e["event"] in ("drop", "appear_prop", "hold", "eat", "give") and e.get("item"):
                     it = _norm(e["item"]).replace("_", " ").split()
-                    cand = [j for j, t in enumerate(toks) if t.rstrip("s") in [x.rstrip("s") for x in it] and j not in used]
+                    cand = [j for j, t in enumerate(toks) if t.rstrip("s") in [x.rstrip("s") for x in it] and free(j)]
                 if cand:
                     if isinstance(idx, int) and idx != cand[0]:
                         fixes.append("beat %d: %s re-anchored to w%d (%r)" % (i, e["event"], cand[0], toks[cand[0]]))
@@ -262,19 +314,40 @@ def anchor(spec):
                     idx = None
             e["word_index"] = idx
             if idx is not None:
-                used.add(idx)
+                used.setdefault(idx, (e["event"], set()))[1].add(e["who"])
                 e["word"] = toks[idx]
             evs.append(e)
         b["events"] = evs
     return fixes
 
 
+_OPEN = ('"', "\u201c", "'", "\u2018")
+_CLOSE = ('"', "\u201d", "'", "\u2019")
+
+
+def speech(line):
+    """Word indexes inside quoted speech ("If you share it, it grows"): a character SAYS those words, they are not
+    events the picture must show (2026-12-29, fables: the guardian states a condition)."""
+    out, inside = set(), False
+    for j, w in enumerate(words_of(line)):
+        w2 = w.rstrip(".,!?;:")
+        if not inside and w2[:1] in _OPEN:
+            inside = True
+        if inside:
+            out.add(j)
+            if (len(w2) > 1 or j) and w2[-1:] in _CLOSE and not re.search(r"(n't|'s|'re|'ll|'ve|'m|'d)$", w2.lower()) \
+                    and not (w2[:1] in _OPEN and len(w2) == 1):
+                inside = False
+    return out if not inside else set()        # an unclosed quote is not speech
+
+
 def claimed(line):
-    """[(word index, word, [event ids])] for every claim word in a line."""
+    """[(word index, word, [event ids])] for every claim word in a line (quoted speech is said, not shown)."""
     out = []
     toks = [_norm(w) for w in words_of(line)]
+    sp = speech(line)
     for j, t in enumerate(toks):
-        if t in WORD_EVENTS:
+        if t in WORD_EVENTS and j not in sp:
             out.append((j, t, WORD_EVENTS[t]))
     return out
 
@@ -446,7 +519,10 @@ def check(spec, fmt_name=None):
                 continue
             P.append((i, "UNSTAGED_CLAIM", "line %d says %r but no event stages it (add %s with its item/partner, or rewrite the line)"
                       % (i, t, " or ".join(evl))))
+        sp = speech(b["line"])
         for j, t in enumerate(toks):
+            if j in sp:
+                continue
             if t in UNSHOWABLE and not (j + 1 < len(toks) and toks[j + 1] in UNSHOWABLE_OK_AFTER.get(t, ())):
                 P.append((i, "UNSHOWABLE", "line %d says %r, which the engine cannot show; rewrite the line around an event it can show" % (i, t)))
     # story shape: hero in every part, hook motion, an emotional low, a joyful payoff
@@ -462,11 +538,81 @@ def check(spec, fmt_name=None):
             P.append((0, "SCARE", "the opening needs a jump-scare the set shows (%s)" % ", ".join(F["scare_events"])))
         if not any(e["event"] in sc or e["event"] == "shock" for b in beats if b["arc"] == "problem" for e in b["events"]):
             P.append((-1, "SCARE", "the problem needs a scary moment on screen (%s, or a gasp)" % ", ".join(F["scare_events"])))
+    low = F.get("low_part", "problem")
     if not any(e["event"] in F["low_events"] or (e["event"] == "face" and e.get("face") in ("sad", "cry", "worried", "shock"))
-               for b in beats if b["arc"] == "problem" for e in b["events"]):
-        P.append((-1, "EMOTION", "the problem part needs an emotional low on screen (%s)" % ", ".join(F["low_events"])))
+               for b in beats if b["arc"] == low for e in b["events"]):
+        P.append((-1, "EMOTION", "the %s part needs an emotional low on screen (%s)" % (low, ", ".join(F["low_events"]))))
+    if F.get("mood") != "spooky":
+        P += fable_checks(spec, F) if "speak_up" in parts else no_scare(spec, F)
     if not any(e["event"] in F["joy_events"] for b in beats if b["arc"] == parts[-1] for e in b["events"]):
         P.append((-1, "PAYOFF", "the %s needs a joyful payoff on screen (%s)" % (parts[-1], ", ".join(F["joy_events"]))))
+    return P
+
+
+def no_scare(spec, F):
+    """Normal (non-spooky) stories: no horror events or scary words (Vic, 2026-12-29)."""
+    P = []
+    bad = set(F.get("no_scare_events") or ("monster", "thunder", "flicker"))
+    if not F.get("magic_ok"):
+        bad |= {"fog", "shake"}
+    for i, b in enumerate(spec.get("beats") or []):
+        for e in b.get("events") or []:
+            if e.get("event") in bad:
+                P.append((i, "NO_SCARE", "event %s is a scare; these are warm storybook stories with no horror (remove it)" % e["event"]))
+        for t in (_norm(w) for w in words_of(b.get("line", ""))):
+            if t in SCARE_WORDS:
+                P.append((i, "NO_SCARE", "line %d says %r; no horror or scary words (warm storybook story)" % (i, t)))
+    return P
+
+
+def fable_checks(spec, F):
+    """The storybook fable's own rules: hero named, guardian states a condition that is honoured, a crowd conflict
+    with several characters, the hero speaks up, everyone happy at the end, a hidden place (scene cut), no horror."""
+    P = no_scare(spec, F)
+    beats = spec.get("beats") or []
+    cast = spec.get("cast") or {}
+    hero = spec["hero"]["name"]
+    by = lambda part: [b for b in beats if b.get("arc") == part]
+    def who_in(part, evs=None):
+        return {e.get("who") for b in by(part) for e in b.get("events") or []
+                if e.get("who") in cast and (evs is None or e.get("event") in evs)}
+    if hero in ("hero", "kid", "boy", "girl", "child", "you", "") or len(hero) < 2:
+        P.append((-1, "HERO_NAME", "the hero needs a real name (cast role like \"leo\"), not %r" % hero))
+    g = str(spec.get("guardian") or "").lower()
+    if not g or g not in cast or g == hero:
+        P.append((-1, "GUARDIAN", "name the guardian character (spec \"guardian\": a cast role other than the hero, e.g. "
+                  "\"witch\" or \"wizard\")"))
+    elif not any(e.get("who") == g and e.get("event") in ("talk", "appear", "point", "give", "nod", "wave")
+                 for b in by("condition") for e in b.get("events") or []):
+        P.append((-1, "GUARDIAN", "the guardian (%s) must appear and SAY the condition on screen in the condition part "
+                  "(talk event on said/says/whispered)" % g))
+    if not str(spec.get("condition") or "").strip():
+        P.append((-1, "CONDITION", "state the guardian's magical condition in spec \"condition\" (e.g. \"if you share it, "
+                  "its power grows\")"))
+    if not any(e.get("who") == hero and e.get("event") in ("nod", "talk", "think", "laugh", "point", "hold")
+               for b in by("condition") for e in b.get("events") or []):
+        P.append((-1, "CONDITION", "the hero (%s) must react to / agree with the condition on screen (nod/said/thought)" % hero))
+    hon = spec.get("honor") or {}
+    hev = str((hon.get("event") if isinstance(hon, dict) else hon) or "give").lower()
+    if hev not in EVENTS:
+        P.append((-1, "HONOR", "spec \"honor\".event %r is not an engine event" % hev))
+    elif not any(e.get("who") == hero and e.get("event") == hev
+                 for b in by("speak_up") + by("ever_after") for e in b.get("events") or []):
+        P.append((-1, "HONOR", "the hero (%s) must honour the condition on screen in speak_up/ever_after (%s event)" % (hero, hev)))
+    n = int(F.get("crowd_min", 3))
+    if len(who_in("crisis")) < n:
+        P.append((-1, "CROWD", "the crisis needs a crowd: at least %d different characters doing something on screen "
+                  "(everyone rushes in: run/shock/hold...), has %d" % (n, len(who_in("crisis")))))
+    if hero not in who_in("speak_up", ("talk",)):
+        P.append((-1, "SPEAK_UP", "the hero (%s) must shout / speak up and explain in the speak_up part (talk event)" % hero))
+    if len(who_in("ever_after", set(F["joy_events"]))) < n:
+        P.append((-1, "EVERYONE", "happily ever after for EVERYONE: at least %d characters cheer/hug/dance in the ever_after" % n))
+    if len(who_in("world")) < 2:
+        P.append((-1, "WORLD", "the world part must show the town and who is on top (at least 2 characters on screen)"))
+    w = [b.get("set") for b in by("world")]
+    d = [b.get("set") for b in by("discovery")]
+    if w and d and d[0] == w[0]:
+        P.append((-1, "DISCOVERY", "the discovery must cut to a NEW hidden place (e.g. cave), not the world's set %r" % w[0]))
     return P
 
 
@@ -950,7 +1096,7 @@ def spec_from_script(text, title=""):
         for b in beats:
             if b["set"] not in keep:
                 b["set"] = keep[-1]
-    return {"format": DEFAULT_FORMAT, "title": title, "hero": {"name": hero, "want": "(fallback: not stated)"},
+    return {"format": "disney4", "title": title, "hero": {"name": hero, "want": "(fallback: not stated)"},
             "cast": cast, "beats": beats, "from_script": True}
 
 

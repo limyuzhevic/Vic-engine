@@ -752,6 +752,178 @@ def flower(k):
     k.sphere(0.1, (0, 0, 1.27), "#facc15", rough=0.4)
 
 
+# ------------------------------------------------------------------ storybook fable props (2026-12-29)
+_GOLD, _GOLD2 = "#f5b301", "#d99a00"
+
+
+def coin(k):
+    k.cyl(0.3, 0.1, (0, 0, 0.3), _GOLD, rot=(90, 0, 0), rough=0.25, sides=28, emit=0.15)
+    k.cyl(0.2, 0.12, (0, 0, 0.3), _GOLD2, rot=(90, 0, 0), rough=0.3, sides=28)
+
+
+def money_bag(k):
+    k.sphere(0.5, (0, 0, 0.5), "#b98a52", scale=(1, 1, 1.0), rough=0.8)
+    k.cyl(0.18, 0.25, (0, 0, 1.02), "#a0733f", r2=0.26, rough=0.8, sides=14)
+    k.torus(0.2, 0.05, (0, 0, 0.92), "#facc15", rot=(0, 0, 0), rough=0.4)
+    k.box((0.08, 0.04, 0.42), (0, 0.5, 0.5), "#15803d", bevel=0.0)                                    # $ sign
+    k.box((0.3, 0.04, 0.08), (0, 0.5, 0.62), "#15803d", bevel=0.0)
+    k.box((0.3, 0.04, 0.08), (0, 0.5, 0.38), "#15803d", bevel=0.0)
+
+
+def seed(k):
+    k.sphere(0.22, (0, 0, 0.32), "#a16207", scale=(1, 1, 1.4), rough=0.4, emit=0.4)
+    k.sphere(0.12, (0, 0, 0.62), "#4ade80", scale=(1.6, 0.4, 0.8), rough=0.4, emit=0.6)              # sprout
+
+
+def key(k):
+    k.torus(0.15, 0.05, (0, 0, 1.1), _GOLD, rot=(90, 0, 0), rough=0.25)
+    k.cyl(0.05, 0.9, (0, 0, 0.5), _GOLD, rough=0.25, bevel=0.0, sides=10)
+    k.box((0.22, 0.06, 0.08), (0.1, 0, 0.12), _GOLD, bevel=0.0)
+    k.box((0.16, 0.06, 0.08), (0.08, 0, 0.28), _GOLD, bevel=0.0)
+
+
+def gem(k, col="#38bdf8", at=(0, 0, 0), s=1.0):
+    x, y, z = at
+    k.cyl(0.32 * s, 0.35 * s, (x, y, z + 0.5 * s), col, r2=0.12 * s, sides=6, rough=0.1, emit=1.5, bevel=0.0)
+    k.cyl(0.12 * s, 0.35 * s, (x, y, z + 0.16 * s), col, r2=0.32 * s, sides=6, rough=0.1, emit=1.5, bevel=0.0)
+
+
+def scroll(k):
+    k.cyl(0.18, 1.1, (0, 0, 0.2), "#f3e3bf", rot=(0, 90, 0), rough=0.8, sides=16)
+    k.cyl(0.07, 1.3, (0, 0, 0.2), "#7c4a1e", rot=(0, 90, 0), rough=0.6, sides=10, bevel=0.0)
+    k.cyl(0.19, 0.12, (0, 0, 0.2), "#dc2626", rot=(0, 90, 0), rough=0.4, sides=16, bevel=0.0)
+
+
+def lantern(k):
+    k.box((0.5, 0.5, 0.08), (0, 0, 0.04), "#1f2937", bevel=0.01)
+    k.cyl(0.2, 0.6, (0, 0, 0.4), "#fde68a", rough=0.2, emit=3.0, sides=12)
+    k.box((0.55, 0.55, 0.1), (0, 0, 0.74), "#1f2937", bevel=0.01)
+    k.torus(0.15, 0.03, (0, 0, 0.95), "#1f2937", rot=(90, 0, 0))
+
+
+def wand(k):
+    k.cyl(0.04, 1.2, (0, 0, 0.6), "#3b2f2f", bevel=0.0, sides=8)
+    k.sphere(0.14, (0, 0, 1.3), "#fde047", rough=0.2, emit=3.0)
+    for a in range(5):
+        r = math.radians(a * 72)
+        k.sphere(0.05, (0.18 * math.cos(r), 0, 1.3 + 0.18 * math.sin(r)), "#fef9c3", rough=0.2, emit=3.0)
+
+
+def crown(k):
+    k.cyl(0.45, 0.3, (0, 0, 0.15), _GOLD, rough=0.25, sides=24, emit=0.1)
+    for i in range(6):
+        a = 2 * math.pi * i / 6
+        k.cyl(0.08, 0.32, (0.42 * math.cos(a), 0.42 * math.sin(a), 0.44), _GOLD, r2=0.0, sides=8, bevel=0.0)
+    k.sphere(0.08, (0, 0.45, 0.16), "#dc2626", rough=0.1, emit=0.6)
+
+
+def coin_pile(k):
+    rng = random.Random(5)
+    k.sphere(1.1, (0, 0, 0.0), _GOLD2, scale=(1.15, 0.95, 0.75), rough=0.3, emit=0.1)
+    for _ in range(26):
+        a, r = rng.uniform(0, 2 * math.pi), rng.uniform(0.0, 1.1)
+        x, y = r * math.cos(a) * 1.1, r * math.sin(a) * 0.9
+        z = max(0.08, 0.82 * math.sqrt(max(0.0, 1 - (r / 1.15) ** 2)))
+        k.cyl(0.2, 0.06, (x, y, z), _GOLD, rot=(rng.uniform(-30, 30), rng.uniform(-30, 30), 0), rough=0.25, sides=16,
+              bevel=0.0, emit=0.15)
+
+
+def treasure_chest(k):
+    k.box((2.2, 1.4, 1.1), (0, 0, 0.55), "#8b5a2b", rough=0.7, bevel=0.06)
+    for x in (-0.9, 0.9):
+        k.box((0.16, 1.44, 1.12), (x, 0, 0.56), _GOLD2, rough=0.35, bevel=0.01)
+    k.box((2.2, 0.25, 1.0), (0, -0.75, 1.55), "#8b5a2b", rot=(-20, 0, 0), rough=0.7, bevel=0.05)    # lid open
+    k.sphere(0.95, (0, 0.05, 1.0), _GOLD, scale=(1.05, 0.65, 0.35), rough=0.25, emit=0.35)            # gold inside
+    gem(k, "#f472b6", (0.5, 0.1, 1.05), 0.6)
+    k.box((0.3, 0.08, 0.3), (0, 0.72, 0.95), _GOLD2, bevel=0.01)                                       # lock
+
+
+def flower_pot(k, col="#f472b6", at=(0, 0), h=1.1):
+    x0, y0 = at
+    k.cyl(0.38, 0.55, (x0, y0, 0.27), "#c2410c", r2=0.48, rough=0.8, sides=18)
+    k.cyl(0.44, 0.05, (x0, y0, 0.52), "#5b3a1e", rough=0.9, sides=18, bevel=0.0)
+    k.cyl(0.035, h, (x0, y0, 0.55 + h / 2), "#16a34a", bevel=0.0, sides=8)
+    k.sphere(0.12, (x0 + 0.13, y0, 0.55 + h * 0.45), "#22c55e", scale=(1.8, 0.4, 0.8))
+    for i in range(6):
+        a = 2 * math.pi * i / 6
+        k.sphere(0.13, (x0 + 0.15 * math.cos(a), y0 + 0.15 * math.sin(a), 0.6 + h), col, scale=(1, 1, 0.5))
+    k.sphere(0.1, (x0, y0, 0.62 + h), "#facc15")
+
+
+def flower_bed(k):
+    k.box((4.0, 1.4, 0.6), (0, 0, 0.3), "#8b5a2b", rough=0.8, bevel=0.05)
+    k.box((3.8, 1.2, 0.08), (0, 0, 0.6), "#5b3a1e", rough=0.9, bevel=0.0)
+    cols = ("#f472b6", "#facc15", "#a855f7", "#ef4444", "#60a5fa", "#fb923c")
+    for i in range(10):
+        x, y = -1.6 + (i % 5) * 0.8, -0.3 + (i // 5) * 0.6
+        k.cyl(0.03, 0.6, (x, y, 0.9), "#16a34a", bevel=0.0, sides=6)
+        for j in range(5):
+            a = 2 * math.pi * j / 5
+            k.sphere(0.11, (x + 0.12 * math.cos(a), y + 0.12 * math.sin(a), 1.22), cols[i % 6], scale=(1, 1, 0.5))
+        k.sphere(0.08, (x, y, 1.24), "#fef3c7")
+
+
+def sunflower(k):
+    k.cyl(0.1, 3.6, (0, 0, 1.8), "#15803d", bevel=0.0, sides=10)
+    for z, sx in ((1.2, 1), (2.1, -1)):
+        k.sphere(0.3, (sx * 0.35, 0, z), "#22c55e", scale=(1.8, 0.4, 0.7))
+    k.cyl(0.42, 0.18, (0, 0.12, 3.85), "#5b3a1e", rot=(80, 0, 0), sides=24, rough=0.8)                 # face
+    for i in range(14):
+        a = 2 * math.pi * i / 14
+        k.sphere(0.2, (0.62 * math.cos(a), 0.05, 3.85 + 0.62 * math.sin(a)), "#facc15",
+                 scale=(1.0, 0.25, 0.5) if abs(math.cos(a)) > 0.7 else (0.5, 0.25, 1.0), rough=0.4, emit=0.2)
+
+
+def crystal_cluster(k):
+    for (x, y, s, col) in ((0, 0, 1.6, "#a78bfa"), (-0.6, 0.2, 1.1, "#38bdf8"), (0.6, -0.1, 1.2, "#f472b6"),
+                           (0.2, 0.5, 0.8, "#34d399"), (-0.3, -0.5, 0.9, "#38bdf8")):
+        gem(k, col, (x, y, 0), s)
+    k.sphere(0.9, (0, 0, -0.35), "#6b7280", scale=(1.3, 1.1, 0.6), rough=0.9)                          # rock base
+
+
+def market_stall(k):
+    for x in (-2.0, 2.0):
+        for y in (-0.9, 0.9):
+            k.box((0.18, 0.18, 3.4), (x, y, 1.7), "#8b5a2b", bevel=0.02)
+    k.box((4.3, 2.1, 0.2), (0, 0, 1.1), "#a16207", rough=0.7, bevel=0.04)                              # counter
+    for i in range(6):
+        k.box((0.72, 2.4, 0.15), (-1.8 + i * 0.72, 0, 3.5), "#ef4444" if i % 2 else "#f8fafc", rot=(0, 0, 0), bevel=0.0)
+    for i, c in enumerate(("#dc2626", "#f59e0b", "#22c55e", "#a855f7", "#f472b6")):
+        k.sphere(0.25, (-1.6 + i * 0.8, 0.2, 1.45), c, rough=0.4)
+
+
+def fountain(k):
+    k.cyl(1.9, 0.6, (0, 0, 0.3), "#cbd5e1", rough=0.6, sides=36)
+    k.cyl(1.7, 0.1, (0, 0, 0.58), "#60a5fa", rough=0.1, sides=36, bevel=0.0, emit=0.15)               # water
+    k.cyl(0.25, 1.6, (0, 0, 1.4), "#cbd5e1", rough=0.6, sides=16)
+    k.cyl(0.9, 0.25, (0, 0, 2.2), "#cbd5e1", rough=0.6, sides=28)
+    k.cyl(0.8, 0.06, (0, 0, 2.32), "#93c5fd", rough=0.1, sides=28, bevel=0.0, emit=0.2)
+    k.sphere(0.25, (0, 0, 2.7), "#93c5fd", scale=(1, 1, 1.6), rough=0.1, emit=0.3)
+
+
+def lantern_post(k):
+    k.cyl(0.12, 3.8, (0, 0, 1.9), "#1f2937", bevel=0.0, sides=10)
+    k.cyl(0.3, 0.2, (0, 0, 0.1), "#1f2937", sides=12)
+    k.cyl(0.25, 0.55, (0, 0, 4.1), "#fde68a", rough=0.2, emit=3.0, sides=8)
+    k.cyl(0.38, 0.2, (0, 0, 4.47), "#1f2937", r2=0.05, sides=8)
+
+
+def magic_seed(k):
+    k.cyl(0.5, 0.6, (0, 0, 0.3), "#94a3b8", rough=0.7, sides=8)                                         # pedestal
+    k.sphere(0.32, (0, 0, 0.95), "#ca8a04", scale=(1, 1, 1.4), rough=0.3, emit=1.6)
+    for i in range(8):
+        a = 2 * math.pi * i / 8
+        k.sphere(0.05, (0.55 * math.cos(a), 0.55 * math.sin(a), 1.0 + 0.2 * math.sin(3 * a)), "#fef08a", emit=4.0)
+
+
+def throne(k):
+    k.box((2.0, 1.6, 0.9), (0, 0, 0.45), "#b91c1c", rough=0.6, bevel=0.06)                              # seat
+    k.box((2.0, 0.35, 3.0), (0, -0.7, 1.5), _GOLD, rough=0.3, bevel=0.06, emit=0.1)                     # back
+    for x in (-0.9, 0.9):
+        k.box((0.3, 1.6, 1.3), (x, 0, 0.65), _GOLD, rough=0.3, bevel=0.05)
+    k.sphere(0.2, (0, -0.7, 3.1), "#dc2626", rough=0.1, emit=0.5)
+
+
 def placeholder(k, s=1.6):
     """Stand-in for a prop the library does not have (the check names it): a bright crate with a question mark."""
     k.box((s, s, s), (0, 0, s / 2), "#f59e0b", rough=0.55, bevel=0.06)
@@ -770,6 +942,8 @@ BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name 
     "rocking_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "
     "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon cake cake_slice cupcake "
     "birthday_cake gift gift_pile balloon balloon_bunch sandwich ice_cream donut apple book flower placeholder "
+    "coin money_bag seed key gem scroll lantern wand crown coin_pile treasure_chest flower_pot flower_bed sunflower "
+    "crystal_cluster market_stall fountain lantern_post magic_seed throne "
     "placeholder_hand").split()}
 
 

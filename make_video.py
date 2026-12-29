@@ -50,7 +50,7 @@ def clip_dir(name):
 
 
 # ---------- auto-director: script -> staged plan (never empty baseplate) ----------
-AVATARS = ["ben","dad","dad_rain","dex","doctor","doctor_suit","fogg","gary","grandma","holly","ivy","jax","kai","lily","lunchlady","mayor","mia","milo","mom","mrsclaus","nora","pip","pizza_guy","principal","red","remy","rosa","santa","skye","teacher","tess","theo","zoe"]
+AVATARS = ["ben","dad","dad_rain","dex","doctor","doctor_suit","fogg","gary","grandma","holly","ivy","jax","kai","lily","lunchlady","mayor","mia","milo","mom","mrsclaus","nora","pip","pizza_guy","principal","red","remy","rosa","santa","skye","teacher","tess","theo","zoe","witch","wizard"]
 ALIASES = {"mrs claus":"mrsclaus","mrs. claus":"mrsclaus","pizza guy":"pizza_guy","lunch lady":"lunchlady","big red":"red"}
 SET_KEYWORDS = [
  (("christmas","santa","snow","north pole","elf"),"north_pole"),

@@ -1,0 +1,10 @@
+{
+  "use": "a hidden underground cave under the town: warm lanterns, glowing crystals, a shaft of daylight, a glowing treasure on a stone pedestal (secret place, discovery, magic guardian); warm and magical, not scary",
+  "look": "room",
+  "surface": "wood",
+  "ambience": null,
+  "stage": [-12, -6, 12, 7],
+  "regions": [],
+  "lanes": [],
+  "spots": []
+}
