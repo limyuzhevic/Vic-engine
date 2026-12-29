@@ -661,6 +661,7 @@ def compile_spec(spec):
             bt["signs"] = signs
         if turkeys:
             bt["turkeys"] = turkeys
+        _picture_props(bt, hero, (x0, y0, x1, y1))
         if flying and any(v for v in flying.values()) and i + 1 < len(spec["beats"]):
             pass
         beats.append(bt)
@@ -679,6 +680,29 @@ def compile_spec(spec):
     plan = {"cast": cast, "beats": beats, "format": spec.get("format", DEFAULT_FORMAT), "spec_staged": True,
             "hero": spec["hero"]}
     return plan
+
+
+def _picture_props(bt, hero, bounds):
+    """A thing the line names ("playing soccer", "the ball") that nothing shows yet: put the built-in prop beside the
+    hero from the start of the beat (picture_check vocabulary). Places/sets can't be added: check reports them."""
+    try:
+        import picture_check
+    except Exception:  # noqa: BLE001
+        return
+    x0, y0, x1, y1 = bounds
+    missing, _w, _x = picture_check.check_beat(bt)
+    for word, need in missing:
+        opts = [n.strip() for n in need.split(" or ")]
+        prop = next((o[5:] for o in opts if o.startswith("prop:") and propinfo.known(o[5:]) and o[5:] not in propinfo.INTERNAL
+                     and "+" not in o), None)
+        if not prop:
+            continue
+        hx, hy = bt["place"][hero][:2]
+        px = hx - 2.0 if hx - 2.0 > x0 + 1 else hx + 2.0
+        px, py = propinfo.story_spot(prop, px, hy - 1.2, 1.0, [v[:2] for v in bt["place"].values()],
+                                     bounds=(x0 + 1, y0 + 0.5, x1 - 1, y1 - 0.5))
+        bt.setdefault("props", []).append({"prop": prop, "name": prop, "pos": [round(px, 2), round(py, 2), 0], "yaw": 0,
+                                           "picture": word})
 
 
 # ------------------------------------------------------------------ fallback: best-effort spec from a bare script
