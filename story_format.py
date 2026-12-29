@@ -606,7 +606,9 @@ def compile_spec(spec):
                 size, height, on = "wide", "chest", subj
             elif e["event"] == "fly":
                 size, height, on = "wide", "ground", subj      # framed at the height they rise to (pose_at below)
-            elif e["event"] in ("land", "jump"):
+            elif e["event"] == "land":
+                size, height, on = "wide", "chest", subj       # framed where they touch down (pose_at below)
+            elif e["event"] == "jump":
                 size, height, on = "medium", "ground", subj
             elif e["event"] in ("fall", "sink", "pop"):
                 size, height, on = "wide", "ground", subj
@@ -627,7 +629,9 @@ def compile_spec(spec):
             if e["event"] in ("run", "walk", "ride", "hug", "high_five", "give"):
                 sh["pose_at"] = "w%d+0.5" % wi
             if e["event"] == "fly":
-                sh["pose_at"] = "w%d+0.8" % wi             # in the air: the whole body stays in frame as they rise             # frame them as they will face (runners turn, huggers turn in)
+                sh["pose_at"] = "w%d+0.8" % wi
+            if e["event"] == "land":
+                sh["pose_at"] = "w%d+0.6" % wi             # in the air: the whole body stays in frame as they rise             # frame them as they will face (runners turn, huggers turn in)
             if e["event"] in ("fall", "sink", "drop"):
                 sh["kick"] = "w%d" % wi
             if e["event"] in ("shock", "cheer", "cry"):
