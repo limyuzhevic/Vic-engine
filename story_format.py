@@ -80,7 +80,7 @@ FORMATS["spooky4"] = {
     "scare_events": ("flicker", "door", "monster", "thunder", "shake", "vanish", "appear", "fog"),
     "kid_safe": "no blood, gore, death, weapons, kidnapping or real danger; scary = creepy, funny-scary, ends safe",
 }
-DEFAULT_FORMAT = "spooky4"
+DEFAULT_FORMAT = "disney4"
 ARC_ALIAS = {"start": "opening", "setup": "opening", "hook": "opening", "intro": "opening", "rule": "opening",
              "beginning": "opening", "trouble": "problem", "conflict": "problem", "escalation": "problem",
              "twist": "loophole", "idea": "loophole", "gap": "loophole", "fix": "solution", "resolution": "solution",
