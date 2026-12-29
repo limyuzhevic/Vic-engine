@@ -604,12 +604,14 @@ def compile_spec(spec):
                 size, height, on = "wide", "chest", [subj, "prop:" + e["_prop"]] if e.get("_prop") else subj
             elif k == "creature":
                 size, height, on = "wide", "chest", subj
-            elif e["event"] in ("fly", "land", "jump"):
+            elif e["event"] == "fly":
+                size, height, on = "wide", "ground", subj      # framed at the height they rise to (pose_at below)
+            elif e["event"] in ("land", "jump"):
                 size, height, on = "medium", "ground", subj
             elif e["event"] in ("fall", "sink", "pop"):
                 size, height, on = "wide", "ground", subj
             elif e["event"] in ("hug", "high_five", "give", "point") and e.get("to") in place:
-                size, height, on = "medium", "chest", [subj, e["to"]]
+                size, height, on = "wide", "chest", [subj, e["to"]]
             elif e["event"] in ("run", "walk", "ride"):
                 size, height, on = "wide", "chest", subj
             elif e["event"] == "sign":
@@ -623,7 +625,9 @@ def compile_spec(spec):
             if isinstance(on, list) and e["event"] in ("hug", "high_five", "give", "point"):
                 sh.update(az=0, world_az=True)              # side-on two-shot from the front: nobody blocks anybody
             if e["event"] in ("run", "walk", "ride", "hug", "high_five", "give"):
-                sh["pose_at"] = "w%d+0.5" % wi             # frame them as they will face (runners turn, huggers turn in)
+                sh["pose_at"] = "w%d+0.5" % wi
+            if e["event"] == "fly":
+                sh["pose_at"] = "w%d+0.8" % wi             # in the air: the whole body stays in frame as they rise             # frame them as they will face (runners turn, huggers turn in)
             if e["event"] in ("fall", "sink", "drop"):
                 sh["kick"] = "w%d" % wi
             if e["event"] in ("shock", "cheer", "cry"):
