@@ -263,14 +263,46 @@ def autostage_claims(spec):
             prev = _norm(toks[j - 1]) if j else ""
             if t in ("says", "rule", "rules", "read", "reads", "sign", "signs") or (t in ("hands",) and prev in ("your", "his", "her", "their", "both")):
                 continue                                # "the rule says" is narration about the rule, not an action
-            ev = next((x for x in evs if not EVENTS[x].get("needs")), None)
+            who = _subject(b["line"], j, cast, hero)
+            items = [(abs(k - j), w) for k, w in _line_items(b["line"]) if abs(k - j) <= 6 and k != j]
+            item = min(items)[1] if items else None
+            others = [r for r in cast if r != who and re.search(r"\b%s\b" % re.escape(r), b["line"].lower())]
+            ev, extra = None, {}
+            for x in sorted(evs, key=lambda x: 0 if ("item" in EVENTS[x].get("needs", "")) == bool(item and min(items)[0] <= 5) else 1):
+                need = EVENTS[x].get("needs", "")
+                if "item" in need and not item:
+                    continue
+                if "to" in need and not others:
+                    continue
+                ev = x
+                extra = ({"item": item} if "item" in need else {})
+                if "to" in need:
+                    extra["to"] = others[0]
+                break
             if ev is None:
                 continue
-            who = _subject(b["line"], j, cast, hero)
-            b["events"].append({"event": ev, "who": who, "word": t, "word_index": j, "auto": True})
+            b["events"].append(dict({"event": ev, "who": who, "word": t, "word_index": j, "auto": True}, **extra))
             fixes.append("beat %d: line says %r -> staged %s on %s at w%d" % (i, t, ev, who, j))
             covered.add(j)
     return fixes
+
+
+def _line_items(line):
+    """[(word index, item)] for every word of a line that names a built-in prop (gift, pizza box, cake...)."""
+    out = []
+    toks = [_norm(w) for w in words_of(line)]
+    for j, t in enumerate(toks):
+        if t in WORD_EVENTS and t not in propinfo.ALIASES:
+            continue
+        c = propinfo.canon(t, hand=None) if (t in propinfo.ALIASES or t in propinfo.PROPS or t.rstrip("s") in propinfo.PROPS) else None
+        if c and not c.startswith("placeholder") and c not in propinfo.INTERNAL:
+            prev = toks[j - 1] if j else ""
+            if prev in ("pizza",) and t in ("box", "boxes"):
+                c = "pizza_box"
+            out.append((j, c))
+        elif t in ("box", "boxes") and j and toks[j - 1] == "pizza":
+            out.append((j, "pizza_box"))
+    return out
 
 
 def _subject(line, j, cast, hero):
